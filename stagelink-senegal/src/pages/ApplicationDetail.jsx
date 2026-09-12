@@ -1,0 +1,438 @@
+import { useEffect, useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import {
+  ChevronLeft, MapPin, Clock, Mail, User, ExternalLink, Download, Check, X, Undo2,
+  Eye, CalendarClock, CalendarCheck, CalendarX, Video, Phone, Building2,
+} from "lucide-react";
+import Badge from "../components/Badge";
+import StatusBadge from "../components/StatusBadge";
+import Button from "../components/Button";
+import Modal from "../components/Modal";
+import MatchScore from "../components/MatchScore";
+import ApplicationTimeline from "../components/ApplicationTimeline";
+import EmptyState from "../components/EmptyState";
+import ErrorState from "../components/ErrorState";
+import Toast from "../components/Toast";
+import { Spinner } from "../components/Loading";
+import { Field, Input, Select } from "../components/Input";
+import { formatDate } from "../utils/format";
+import { assetUrl } from "../utils/apiMappers";
+import { APPLICATION_TYPE_LABELS, REJECTION_REASONS, INTERVIEW_MODE_LABELS } from "../data/constants";
+import { useAuth } from "../context/AuthContext";
+import { useToast } from "../hooks/useToast";
+import { formatApiError } from "../utils/formatApiError";
+import * as applicationService from "../services/applicationService";
+
+const INTERVIEW_MODE_ICON = { PRESENTIEL: Building2, VISIOCONFERENCE: Video, TELEPHONE: Phone };
+
+export default function ApplicationDetail() {
+  const { id } = useParams();
+  const { user } = useAuth();
+  const { toast, showToast, clearToast } = useToast();
+
+  const [application, setApplication] = useState(null);
+  const [status, setStatus] = useState("loading");
+  const [confirmAction, setConfirmAction] = useState(null); // "accept" | "reject" | "withdraw"
+  const [rejectReason, setRejectReason] = useState("");
+  const [interviewOpen, setInterviewOpen] = useState(false);
+  const [interviewForm, setInterviewForm] = useState({ date: "", time: "", mode: "VISIOCONFERENCE", location: "", message: "" });
+  const [acting, setActing] = useState(false);
+
+  const fetchApplication = () => {
+    setStatus("loading");
+    applicationService
+      .getById(id)
+      .then((data) => {
+        setApplication(data);
+        setStatus("success");
+      })
+      .catch((err) => setStatus(err.status === 404 ? "notfound" : "error"));
+  };
+
+  useEffect(fetchApplication, [id]);
+
+  const isCompanyView = user?.role === "COMPANY";
+  const isStudentView = user?.role === "STUDENT";
+
+  const runAction = async (action) => {
+    setActing(true);
+    try {
+      if (action === "accept") await applicationService.accept(id);
+      if (action === "reject") await applicationService.reject(id, rejectReason || undefined);
+      if (action === "withdraw") await applicationService.withdraw(id);
+      showToast(
+        action === "accept" ? "Demande acceptée." : action === "reject" ? "Demande refusée." : "Candidature retirée."
+      );
+      setConfirmAction(null);
+      setRejectReason("");
+      fetchApplication();
+    } catch (err) {
+      showToast(formatApiError(err, "Une erreur est survenue."), "error");
+    } finally {
+      setActing(false);
+    }
+  };
+
+  const handleMarkViewed = async () => {
+    try {
+      await applicationService.markViewed(id);
+      fetchApplication();
+    } catch (err) {
+      showToast(formatApiError(err, "Impossible de marquer comme consultée."), "error");
+    }
+  };
+
+  const handleProposeInterview = async () => {
+    setActing(true);
+    try {
+      await applicationService.proposeInterview(id, interviewForm);
+      showToast("Entretien proposé à l'étudiant.");
+      setInterviewOpen(false);
+      fetchApplication();
+    } catch (err) {
+      showToast(formatApiError(err, "Impossible de proposer cet entretien."), "error");
+    } finally {
+      setActing(false);
+    }
+  };
+
+  const respondInterview = async (accepted) => {
+    setActing(true);
+    try {
+      await applicationService.respondToInterview(id, accepted);
+      showToast(accepted ? "Entretien confirmé." : "Entretien refusé.");
+      fetchApplication();
+    } catch (err) {
+      showToast(formatApiError(err, "Une erreur est survenue."), "error");
+    } finally {
+      setActing(false);
+    }
+  };
+
+  if (status === "loading") {
+    return (
+      <div className="container-page flex min-h-[50vh] items-center justify-center py-16">
+        <Spinner size={28} />
+      </div>
+    );
+  }
+
+  if (status === "notfound") {
+    return (
+      <div className="container-page py-16">
+        <EmptyState title="Candidature introuvable" action={<Button as={Link} to="/">Retour à l'accueil</Button>} />
+      </div>
+    );
+  }
+
+  if (status === "error") {
+    return (
+      <div className="container-page py-16">
+        <ErrorState title="Impossible de charger cette candidature" onRetry={fetchApplication} />
+      </div>
+    );
+  }
+
+  const isSpontaneous = application.type === "SPONTANEOUS_REQUEST";
+  const company = application.company || application.internship?.company;
+  const title = isSpontaneous
+    ? application.desiredPosition || "Demande spontanée"
+    : application.internship?.title || "Offre supprimée";
+  const backTo = isCompanyView ? "/dashboard/entreprise/candidatures" : "/dashboard/etudiant/candidatures";
+  const isClosed = ["ACCEPTED", "REJECTED", "WITHDRAWN"].includes(application.status);
+  const canManage = isCompanyView && application.status !== "WITHDRAWN";
+  const canWithdraw = isStudentView && !isClosed;
+  const hasInterview = !!application.interviewDate || !!application.interviewResponse;
+  const InterviewIcon = INTERVIEW_MODE_ICON[application.interviewMode] || CalendarClock;
+
+  return (
+    <div className="container-page py-8 sm:py-12">
+      <Link to={backTo} className="mb-6 inline-flex items-center gap-1.5 text-sm font-medium text-ink-500 hover:text-primary-700">
+        <ChevronLeft size={15} /> Retour
+      </Link>
+
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1fr_340px]">
+        <div className="flex flex-col gap-6">
+          <div className="rounded-card border border-mist-200 bg-white p-6 shadow-soft sm:p-8">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div className="flex items-start gap-4">
+                {company?.logoUrl ? (
+                  <img src={assetUrl(company.logoUrl)} alt={company.name} className="h-12 w-12 shrink-0 rounded-xl object-cover" />
+                ) : (
+                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary-700 text-sm font-semibold text-white">
+                    {(company?.name || "?").slice(0, 2).toUpperCase()}
+                  </span>
+                )}
+                <div>
+                  {isSpontaneous && <Badge tone="accent">📩 Demande spontanée</Badge>}
+                  <h1 className="mt-1 font-display text-2xl font-semibold text-ink-900">{title}</h1>
+                  <p className="mt-0.5 text-sm font-medium text-ink-500">{company?.name || "Entreprise"}</p>
+                </div>
+              </div>
+              <StatusBadge status={application.status} />
+            </div>
+
+            <div className="mt-6 flex flex-wrap gap-x-6 gap-y-3 border-y border-mist-200 py-5 text-sm text-ink-700">
+              {(application.internship?.region || company?.location) && (
+                <span className="flex items-center gap-1.5"><MapPin size={15} className="text-ink-300" /> {application.internship?.region || company?.location}</span>
+              )}
+              {(isSpontaneous ? application.desiredDuration : application.internship?.duration) && (
+                <span className="flex items-center gap-1.5"><Clock size={15} className="text-ink-300" /> {isSpontaneous ? application.desiredDuration : application.internship.duration}</span>
+              )}
+              <span className="flex items-center gap-1.5"><Mail size={15} className="text-ink-300" /> {formatDate(application.createdAt)}</span>
+              <Badge tone="neutral">{APPLICATION_TYPE_LABELS[application.type]}</Badge>
+            </div>
+
+            {isSpontaneous && (
+              <section className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {application.desiredDomain && <p className="text-sm text-ink-500"><span className="font-medium text-ink-900">Domaine :</span> {application.desiredDomain}</p>}
+                {application.desiredType && <p className="text-sm text-ink-500"><span className="font-medium text-ink-900">Type :</span> {application.desiredType}</p>}
+                {application.desiredWorkMode && <p className="text-sm text-ink-500"><span className="font-medium text-ink-900">Mode :</span> {application.desiredWorkMode}</p>}
+                {application.desiredStartDate && <p className="text-sm text-ink-500"><span className="font-medium text-ink-900">Début souhaité :</span> {formatDate(application.desiredStartDate)}</p>}
+              </section>
+            )}
+
+            {application.message && (
+              <section className="mt-6">
+                <h2 className="font-display text-base font-semibold text-ink-900">Message</h2>
+                <p className="mt-2 text-sm leading-relaxed text-ink-500">{application.message}</p>
+              </section>
+            )}
+
+            {application.coverLetter && (
+              <section className="mt-6">
+                <h2 className="font-display text-base font-semibold text-ink-900">Lettre de motivation</h2>
+                <p className="mt-2 text-sm leading-relaxed text-ink-500">{application.coverLetter}</p>
+              </section>
+            )}
+
+            {application.status === "REJECTED" && application.rejectionReason && (
+              <section className="mt-6 rounded-xl bg-danger-100 px-4 py-3 text-sm text-danger-500">
+                Motif du refus : {application.rejectionReason}
+              </section>
+            )}
+          </div>
+
+          {hasInterview && (
+            <div className="rounded-card border border-mist-200 bg-white p-6 shadow-soft sm:p-8">
+              <h2 className="mb-4 flex items-center gap-2 font-display text-base font-semibold text-ink-900">
+                <InterviewIcon size={17} className="text-primary-700" /> Entretien proposé
+              </h2>
+              <div className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
+                {application.interviewDate && <p><span className="font-medium text-ink-900">Date :</span> {formatDate(application.interviewDate)}</p>}
+                {application.interviewTime && <p><span className="font-medium text-ink-900">Heure :</span> {application.interviewTime}</p>}
+                {application.interviewMode && <p><span className="font-medium text-ink-900">Mode :</span> {INTERVIEW_MODE_LABELS[application.interviewMode] || application.interviewMode}</p>}
+                {application.interviewLocation && <p><span className="font-medium text-ink-900">Lieu / lien :</span> {application.interviewLocation}</p>}
+              </div>
+              {application.interviewMessage && <p className="mt-3 text-sm text-ink-500">{application.interviewMessage}</p>}
+
+              {application.interviewResponse && (
+                <div className="mt-4">
+                  {application.interviewResponse === "PENDING" ? (
+                    <Badge tone="accent">En attente de votre réponse</Badge>
+                  ) : application.interviewResponse === "ACCEPTED" ? (
+                    <Badge tone="success">Accepté par l'étudiant</Badge>
+                  ) : (
+                    <Badge tone="danger">Refusé par l'étudiant</Badge>
+                  )}
+                </div>
+              )}
+
+              {isStudentView && application.interviewResponse === "PENDING" && (
+                <div className="mt-5 flex gap-2">
+                  <Button icon={CalendarCheck} loading={acting} onClick={() => respondInterview(true)}>Accepter</Button>
+                  <Button variant="danger" icon={CalendarX} loading={acting} onClick={() => respondInterview(false)}>Refuser</Button>
+                </div>
+              )}
+            </div>
+          )}
+
+          {application.matchScore != null && (
+            <div className="rounded-card border border-mist-200 bg-white p-6 shadow-soft sm:p-8">
+              <h2 className="mb-4 font-display text-base font-semibold text-ink-900">Score de compatibilité</h2>
+              <MatchScore
+                score={application.matchScore}
+                breakdown={application.matchBreakdown}
+                strengths={application.matchStrengths}
+                missing={application.matchMissing}
+                defaultExpanded
+                size="lg"
+              />
+            </div>
+          )}
+
+          <div className="rounded-card border border-mist-200 bg-white p-6 shadow-soft sm:p-8">
+            <h2 className="mb-4 font-display text-base font-semibold text-ink-900">Historique</h2>
+            <ApplicationTimeline history={application.statusHistory} />
+          </div>
+        </div>
+
+        <aside className="flex flex-col gap-4">
+          {isCompanyView && application.student && (
+            <div className="rounded-card border border-mist-200 bg-white p-6 shadow-soft">
+              <div className="flex items-center gap-3">
+                <span className="flex h-11 w-11 items-center justify-center rounded-full bg-primary-700 text-sm font-semibold text-white">
+                  {(application.student.firstName?.[0] || "") + (application.student.lastName?.[0] || "")}
+                </span>
+                <div>
+                  <p className="font-medium text-ink-900">{application.student.firstName} {application.student.lastName}</p>
+                  <p className="text-xs text-ink-500">{application.student.program || application.student.school}</p>
+                </div>
+              </div>
+              <div className="mt-4 flex flex-col gap-2">
+                <Button as="a" href={`/etudiants/${application.studentId}`} target="_blank" rel="noreferrer" variant="secondary" size="sm" icon={User}>
+                  Voir le profil
+                </Button>
+                {application.cvUrl && (
+                  <Button as="a" href={assetUrl(application.cvUrl)} target="_blank" rel="noreferrer" variant="secondary" size="sm" icon={Download}>
+                    Voir le CV
+                  </Button>
+                )}
+              </div>
+            </div>
+          )}
+
+          {canManage && (
+            <div className="rounded-card border border-mist-200 bg-white p-6 shadow-soft">
+              <h3 className="mb-3 font-display text-sm font-semibold text-ink-900">Actions</h3>
+              <div className="flex flex-col gap-2">
+                {!application.viewedAt && (
+                  <Button variant="secondary" icon={Eye} onClick={handleMarkViewed}>Marquer comme consultée</Button>
+                )}
+                {!isClosed && (
+                  <Button variant="secondary" icon={CalendarClock} onClick={() => setInterviewOpen(true)}>
+                    Proposer un entretien
+                  </Button>
+                )}
+                {application.status !== "ACCEPTED" && (
+                  <Button icon={Check} onClick={() => setConfirmAction("accept")}>Accepter</Button>
+                )}
+                {application.status !== "REJECTED" && (
+                  <Button variant="danger" icon={X} onClick={() => setConfirmAction("reject")}>Refuser</Button>
+                )}
+              </div>
+            </div>
+          )}
+
+          {canWithdraw && (
+            <Button variant="secondary" icon={Undo2} onClick={() => setConfirmAction("withdraw")}>
+              Retirer ma demande
+            </Button>
+          )}
+
+          {application.status === "ACCEPTED" && (
+            <div className="rounded-card border border-primary-100 bg-primary-50 p-5 text-center">
+              <p className="text-sm font-medium text-primary-700">🎉 Candidature acceptée</p>
+              <Button
+                as={Link}
+                to={isCompanyView ? "/dashboard/entreprise/messages" : "/dashboard/etudiant/messages"}
+                variant="secondary"
+                size="sm"
+                icon={ExternalLink}
+                className="mt-3"
+              >
+                {isCompanyView ? "Contacter l'étudiant" : "Contacter l'entreprise"}
+              </Button>
+            </div>
+          )}
+        </aside>
+      </div>
+
+      {/* Accept confirmation */}
+      <Modal
+        open={confirmAction === "accept"}
+        onClose={() => setConfirmAction(null)}
+        title="Accepter cette demande de stage ?"
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setConfirmAction(null)}>Annuler</Button>
+            <Button loading={acting} onClick={() => runAction("accept")}>Confirmer</Button>
+          </>
+        }
+      >
+        L'étudiant recevra une notification de votre acceptation.
+      </Modal>
+
+      {/* Reject confirmation with optional reason */}
+      <Modal
+        open={confirmAction === "reject"}
+        onClose={() => setConfirmAction(null)}
+        title="Refuser cette demande ?"
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setConfirmAction(null)}>Annuler</Button>
+            <Button variant="danger" loading={acting} onClick={() => runAction("reject")}>Confirmer le refus</Button>
+          </>
+        }
+      >
+        <div className="flex flex-col gap-3">
+          <p>L'étudiant recevra une notification de ce refus.</p>
+          <label className="flex flex-col gap-1.5">
+            <span className="text-sm font-medium text-ink-900">Motif (facultatif)</span>
+            <Select value={rejectReason} onChange={(e) => setRejectReason(e.target.value)}>
+              <option value="">Ne pas préciser</option>
+              {REJECTION_REASONS.map((r) => <option key={r} value={r}>{r}</option>)}
+            </Select>
+          </label>
+        </div>
+      </Modal>
+
+      {/* Withdraw confirmation */}
+      <Modal
+        open={confirmAction === "withdraw"}
+        onClose={() => setConfirmAction(null)}
+        title="Retirer votre demande ?"
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setConfirmAction(null)}>Annuler</Button>
+            <Button variant="danger" loading={acting} onClick={() => runAction("withdraw")}>Confirmer le retrait</Button>
+          </>
+        }
+      >
+        Cette action est irréversible. L'entreprise verra que vous avez retiré votre candidature.
+      </Modal>
+
+      {/* Propose interview */}
+      <Modal
+        open={interviewOpen}
+        onClose={() => setInterviewOpen(false)}
+        title="Proposer un entretien"
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setInterviewOpen(false)}>Annuler</Button>
+            <Button loading={acting} onClick={handleProposeInterview}>Envoyer la proposition</Button>
+          </>
+        }
+      >
+        <div className="flex flex-col gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Field label="Date">
+              <Input type="date" value={interviewForm.date} onChange={(e) => setInterviewForm({ ...interviewForm, date: e.target.value })} />
+            </Field>
+            <Field label="Heure">
+              <Input type="time" value={interviewForm.time} onChange={(e) => setInterviewForm({ ...interviewForm, time: e.target.value })} />
+            </Field>
+          </div>
+          <Field label="Mode">
+            <Select value={interviewForm.mode} onChange={(e) => setInterviewForm({ ...interviewForm, mode: e.target.value })}>
+              {Object.entries(INTERVIEW_MODE_LABELS).map(([code, label]) => <option key={code} value={code}>{label}</option>)}
+            </Select>
+          </Field>
+          <Field label="Lieu ou lien" hint="Adresse, salle, ou lien de visioconférence">
+            <Input value={interviewForm.location} onChange={(e) => setInterviewForm({ ...interviewForm, location: e.target.value })} />
+          </Field>
+          <Field label="Message" hint="Facultatif">
+            <textarea
+              rows={3}
+              value={interviewForm.message}
+              onChange={(e) => setInterviewForm({ ...interviewForm, message: e.target.value })}
+              className="w-full rounded-xl border border-mist-200 bg-white px-3.5 py-2.5 text-sm text-ink-900 outline-none focus:border-primary-600"
+            />
+          </Field>
+        </div>
+      </Modal>
+
+      <Toast toast={toast} onClose={clearToast} />
+    </div>
+  );
+}

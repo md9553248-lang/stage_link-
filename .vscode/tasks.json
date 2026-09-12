@@ -1,0 +1,35 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Install backend dependencies",
+      "type": "shell",
+      "command": "cd \"backend\" && npm install",
+      "inAgents": true,
+      "runOptions": {
+        "runOn": "worktreeCreated"
+      }
+    },
+    {
+      "label": "Install frontend dependencies",
+      "type": "shell",
+      "command": "cd \"stagelink-senegal\" && npm install",
+      "inAgents": true,
+      "runOptions": {
+        "runOn": "worktreeCreated"
+      }
+    },
+    {
+      "label": "Start backend API",
+      "type": "shell",
+      "command": "cd \"backend\" && npm run dev",
+      "inAgents": true
+    },
+    {
+      "label": "Start frontend app",
+      "type": "shell",
+      "command": "cd \"stagelink-senegal\" && npm run dev",
+      "inAgents": true
+    }
+  ]
+}

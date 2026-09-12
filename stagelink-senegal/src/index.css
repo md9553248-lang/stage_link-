@@ -1,0 +1,107 @@
+@import "tailwindcss";
+
+@theme {
+  /* Color tokens */
+  --color-ink-900: #14211b;
+  --color-ink-700: #2b3b34;
+  --color-ink-500: #5b6b63;
+  --color-ink-300: #9aa89f;
+
+  --color-paper: #fbfbf8;
+  --color-mist: #f0f3ef;
+  --color-mist-200: #e7ece6;
+
+  --color-primary-900: #0d4a30;
+  --color-primary-700: #146b47;
+  --color-primary-600: #1a7d54;
+  --color-primary-500: #1f9463;
+  --color-primary-100: #e3f1e9;
+  --color-primary-50: #f2f8f4;
+
+  --color-accent-600: #c9852a;
+  --color-accent-500: #d98e2b;
+  --color-accent-100: #faf0dc;
+
+  --color-danger-500: #c1462f;
+  --color-danger-100: #fbe8e3;
+
+  /* Fonts */
+  --font-display: "Space Grotesk", "Segoe UI", sans-serif;
+  --font-body: "Inter", "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+
+  /* Radii */
+  --radius-card: 1.25rem;
+  --radius-pill: 999px;
+
+  /* Shadows */
+  --shadow-soft: 0 1px 2px rgba(20, 33, 27, 0.04), 0 8px 24px -12px rgba(20, 33, 27, 0.12);
+  --shadow-lift: 0 4px 12px rgba(20, 33, 27, 0.06), 0 16px 40px -16px rgba(20, 33, 27, 0.18);
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    font-family: var(--font-body);
+    color: var(--color-ink-900);
+    background-color: var(--color-paper);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    letter-spacing: -0.01em;
+  }
+
+  ::selection {
+    background-color: var(--color-primary-100);
+    color: var(--color-primary-900);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-primary-600);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+}
+
+@layer utilities {
+  .shadow-soft { box-shadow: var(--shadow-soft); }
+  .shadow-lift { box-shadow: var(--shadow-lift); }
+
+  .font-display { font-family: var(--font-display); }
+  .font-mono-tag { font-family: var(--font-mono); }
+
+  .container-page {
+    width: 100%;
+    max-width: 80rem;
+    margin-inline: auto;
+    padding-inline: 1.25rem;
+  }
+
+  @media (min-width: 768px) {
+    .container-page { padding-inline: 2rem; }
+  }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

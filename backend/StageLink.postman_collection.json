@@ -1,0 +1,497 @@
+{
+  "info": {
+    "name": "StageLink Sénégal API",
+    "description": "Collection Postman pour l'API REST StageLink Sénégal (/api/v1). Définissez la variable de collection `baseUrl` puis lancez Auth > Register Student et Auth > Login : les tokens sont enregistrés automatiquement.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000/api/v1"
+    },
+    {
+      "key": "studentToken",
+      "value": ""
+    },
+    {
+      "key": "companyToken",
+      "value": ""
+    },
+    {
+      "key": "internshipId",
+      "value": ""
+    },
+    {
+      "key": "applicationId",
+      "value": ""
+    },
+    {
+      "key": "studentProfileId",
+      "value": ""
+    },
+    {
+      "key": "companyProfileId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "Health check",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/../health"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Register Student",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const data = pm.response.json().data;",
+                  "pm.collectionVariables.set('studentToken', data.token);",
+                  "pm.collectionVariables.set('studentProfileId', data.profile.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"accountType\": \"STUDENT\",\n  \"email\": \"mouhamed@ucad.edu.sn\",\n  \"password\": \"password123\",\n  \"firstName\": \"Mouhamed\",\n  \"lastName\": \"Diop\",\n  \"phone\": \"771234567\",\n  \"school\": \"UCAD\",\n  \"program\": \"Systèmes, Réseaux & Télécoms\",\n  \"level\": \"Licence 2\",\n  \"region\": \"Dakar\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Register Company",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const data = pm.response.json().data;",
+                  "pm.collectionVariables.set('companyToken', data.token);",
+                  "pm.collectionVariables.set('companyProfileId', data.profile.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"accountType\": \"COMPANY\",\n  \"email\": \"rh@sentech.sn\",\n  \"password\": \"password123\",\n  \"name\": \"SenTech\",\n  \"phone\": \"338000000\",\n  \"sector\": \"Technologie\",\n  \"location\": \"Dakar\",\n  \"description\": \"Logiciels bancaires pour l'Afrique de l'Ouest.\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const data = pm.response.json().data;",
+                  "pm.collectionVariables.set('studentToken', data.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"mouhamed@ucad.edu.sn\",\n  \"password\": \"password123\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Get current user (me)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/me"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Students",
+      "item": [
+        {
+          "name": "Get student profile",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/students/{{studentProfileId}}"
+          }
+        },
+        {
+          "name": "Update student profile",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/students/{{studentProfileId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bio\": \"Étudiant passionné de développement web.\",\n  \"skills\": [\"JavaScript\", \"React\", \"Git\"]\n}"
+            }
+          }
+        },
+        {
+          "name": "Delete student profile",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/students/{{studentProfileId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Companies",
+      "item": [
+        {
+          "name": "Get company profile",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/companies/{{companyProfileId}}"
+          }
+        },
+        {
+          "name": "Update company profile",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{companyToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/companies/{{companyProfileId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"Nouvelle description de l'entreprise.\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Internships",
+      "item": [
+        {
+          "name": "Search internships",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/internships?search=react&region=Dakar&page=1&limit=10&sort=recent"
+          }
+        },
+        {
+          "name": "My internships (COMPANY)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{companyToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/internships/mine"
+          }
+        },
+        {
+          "name": "Create internship (COMPANY)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const data = pm.response.json().data;",
+                  "if (data && data.id) pm.collectionVariables.set('internshipId', data.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{companyToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/internships",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Stagiaire Développeur Front-End React\",\n  \"description\": \"Rejoignez notre équipe produit.\",\n  \"missions\": [\"Développer des interfaces React\", \"Corriger des bugs\"],\n  \"skillsRequired\": [\"JavaScript\", \"React\", \"Git\"],\n  \"skillsNiceToHave\": [\"Node.js\"],\n  \"benefits\": [\"Indemnité de stage\"],\n  \"region\": \"Dakar\",\n  \"domain\": \"Développement web\",\n  \"type\": \"STAGE_PROFESSIONNEL\",\n  \"workMode\": \"HYBRIDE\",\n  \"duration\": \"3 mois\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Get internship detail",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/internships/{{internshipId}}"
+          }
+        },
+        {
+          "name": "Update internship (owning COMPANY)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{companyToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/internships/{{internshipId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Stagiaire Développeur Front-End React (mis à jour)\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Delete internship (owning COMPANY)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{companyToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/internships/{{internshipId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Applications",
+      "item": [
+        {
+          "name": "Apply to internship (STUDENT)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const data = pm.response.json().data;",
+                  "if (data && data.id) pm.collectionVariables.set('applicationId', data.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/applications",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"internshipId\": \"{{internshipId}}\",\n  \"cvUrl\": \"https://example.com/cv.pdf\",\n  \"coverLetter\": \"Je suis très motivé...\",\n  \"message\": \"Bonjour, je souhaite postuler.\"\n}"
+            }
+          }
+        },
+        {
+          "name": "List my applications",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/applications"
+          }
+        },
+        {
+          "name": "Get application detail",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/applications/{{applicationId}}"
+          }
+        },
+        {
+          "name": "Update application status (COMPANY)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{companyToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/applications/{{applicationId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"INTERVIEW\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Favorites",
+      "item": [
+        {
+          "name": "Add favorite (STUDENT)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/favorites/{{internshipId}}"
+          }
+        },
+        {
+          "name": "List favorites",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/favorites"
+          }
+        },
+        {
+          "name": "Remove favorite",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/favorites/{{internshipId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Notifications",
+      "item": [
+        {
+          "name": "List my notifications",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/notifications"
+          }
+        },
+        {
+          "name": "Mark notification as read",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/notifications/:id/read",
+            "variable": [
+              {
+                "key": "id",
+                "value": ""
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

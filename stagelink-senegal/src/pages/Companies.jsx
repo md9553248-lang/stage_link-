@@ -1,0 +1,45 @@
+import { useState } from "react";
+import { Search } from "lucide-react";
+import { companies } from "../data/companies";
+import CompanyCard from "../components/CompanyCard";
+import { Input } from "../components/Input";
+import EmptyState from "../components/EmptyState";
+
+export default function Companies() {
+  const [query, setQuery] = useState("");
+
+  const filtered = companies.filter(
+    (c) =>
+      c.name.toLowerCase().includes(query.toLowerCase()) ||
+      c.sector.toLowerCase().includes(query.toLowerCase())
+  );
+
+  return (
+    <div className="container-page py-10 sm:py-12">
+      <div className="mb-8 max-w-xl">
+        <h1 className="font-display text-2xl font-semibold text-ink-900 sm:text-3xl">
+          Entreprises partenaires
+        </h1>
+        <p className="mt-2 text-sm text-ink-500">
+          Découvrez les entreprises qui recrutent des stagiaires sur StageLink Sénégal.
+        </p>
+        <div className="mt-5">
+          <Input
+            icon={Search}
+            placeholder="Rechercher une entreprise ou un secteur…"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        </div>
+      </div>
+
+      {filtered.length > 0 ? (
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {filtered.map((c) => <CompanyCard key={c.id} company={c} />)}
+        </div>
+      ) : (
+        <EmptyState title="Aucune entreprise trouvée" description="Essayez un autre mot-clé." />
+      )}
+    </div>
+  );
+}
