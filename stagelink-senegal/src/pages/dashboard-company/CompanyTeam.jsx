@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { Users, UserPlus, Mail, Shield, Trash2, Clock, Check, AlertCircle } from "lucide-react";
 import { Field, Input, Select } from "../../components/Input";
 import Button from "../../components/Button";
+import ConfirmDialog from "../../components/ConfirmDialog";
 import Modal from "../../components/Modal";
 import Toast from "../../components/Toast";
 import { Spinner } from "../../components/Loading";
@@ -52,8 +53,8 @@ export default function CompanyTeam() {
     if (!inviteEmail.trim()) return;
     setSendingInvite(true);
     try {
-      await companyService.inviteMember(inviteEmail.trim(), inviteRole);
-      showToast(`Invitation envoyée à ${inviteEmail}`);
+      const invitation = await companyService.inviteMember(inviteEmail.trim(), inviteRole);
+      showToast(invitation.emailSent ? `Invitation envoyée à ${inviteEmail}` : "Invitation créée. E-mail non envoyé : utilisez « Copier le lien ».");
       setInviteEmail("");
       setInviteRole("RECRUITER");
       setInviteModalOpen(false);
@@ -65,6 +66,8 @@ export default function CompanyTeam() {
       setSendingInvite(false);
     }
   };
+
+  const [dialog, setDialog] = useState(null);
 
   const handleCancelInvite = async (inviteId) => {
     try {
@@ -88,8 +91,10 @@ export default function CompanyTeam() {
     }
   };
 
-  const handleRemoveMember = async (memberId) => {
-    if (!window.confirm("Êtes-vous sûr(e) de vouloir retirer ce collaborateur de l'équipe ?")) return;
+  const handleRemoveMember = (memberId) =>
+    setDialog({ title: "Retirer ce collaborateur ?", message: "Il n'aura plus accès à l'espace de l'entreprise.", danger: true, onConfirm: () => removeMember(memberId) });
+
+  const removeMember = async (memberId) => {
     try {
       await companyService.removeMember(memberId);
       setMembers((prev) => prev.filter((m) => m.id !== memberId));
@@ -259,6 +264,20 @@ export default function CompanyTeam() {
                       {inv.status === "PENDING" && (
                         <button
                           type="button"
+                          onClick={() =>
+                            navigator.clipboard
+                              .writeText(`${window.location.origin}/invitation/${inv.token}`)
+                              .then(() => showToast("Lien copié : envoyez-le à la personne invitée."))
+                              .catch(() => showToast("Impossible de copier le lien", "error"))
+                          }
+                          className="mr-3 text-xs font-medium text-primary-700 hover:underline"
+                        >
+                          Copier le lien
+                        </button>
+                      )}
+                      {inv.status === "PENDING" && (
+                        <button
+                          type="button"
                           onClick={() => handleCancelInvite(inv.id)}
                           className="text-xs font-medium text-danger-500 hover:underline"
                         >
@@ -314,6 +333,7 @@ export default function CompanyTeam() {
         </form>
       </Modal>
 
+      <ConfirmDialog request={dialog} onClose={() => setDialog(null)} />
       <Toast toast={toast} onClose={clearToast} />
     </div>
   );

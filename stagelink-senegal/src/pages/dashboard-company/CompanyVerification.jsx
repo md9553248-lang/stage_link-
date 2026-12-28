@@ -9,6 +9,7 @@ import Toast from "../../components/Toast";
 import { Spinner } from "../../components/Loading";
 import { useToast } from "../../hooks/useToast";
 import { VERIFICATION_STATUSES, VERIFICATION_DOC_TYPES } from "../../data/constants";
+import { openProtectedFile } from "../../utils/protectedFile";
 import * as companyService from "../../services/companyService";
 import { formatApiError } from "../../utils/formatApiError";
 
@@ -371,14 +372,13 @@ export default function CompanyVerification() {
                       </div>
 
                       <div className="flex items-center gap-3">
-                        <a
-                          href={companyService.getVerificationDocDownloadUrl(doc.id)}
-                          target="_blank"
-                          rel="noreferrer"
+                        <button
+                          type="button"
+                          onClick={() => openProtectedFile(`/company/verification/documents/${doc.id}/download`)}
                           className="flex items-center gap-1 text-xs font-medium text-primary-700 hover:underline"
                         >
                           <Download size={13} /> Voir
-                        </a>
+                        </button>
                         <button
                           type="button"
                           onClick={() => handleDeleteDoc(doc.id)}
@@ -428,14 +428,13 @@ export default function CompanyVerification() {
                   </div>
                 </div>
 
-                <a
-                  href={companyService.getVerificationDocDownloadUrl(doc.id)}
-                  target="_blank"
-                  rel="noreferrer"
+                <button
+                  type="button"
+                  onClick={() => openProtectedFile(`/company/verification/documents/${doc.id}/download`)}
                   className="flex items-center gap-1 text-xs font-medium text-primary-700 hover:underline"
                 >
                   <Download size={13} /> Télécharger
-                </a>
+                </button>
               </div>
             ))}
           </div>

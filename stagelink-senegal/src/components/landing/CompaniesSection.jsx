@@ -32,10 +32,8 @@ export default function CompaniesSection() {
           <span className="font-mono-tag text-xs uppercase tracking-widest text-accent-500">
             Pour les entreprises
           </span>
-          <h2 className="mt-2 font-display text-2xl font-semibold sm:text-3xl">
-            Trouvez vos futurs talents
-          </h2>
-          <Button as={Link} to="/inscription" variant="accent" className="mt-7">
+          <h2 className="mt-2 font-display text-2xl font-semibold sm:text-3xl">Trouvez vos futurs talents</h2>
+          <Button as={Link} to="/inscription/entreprise" variant="accent" className="mt-7">
             Publier une offre
           </Button>
         </div>

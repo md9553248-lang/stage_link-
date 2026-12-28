@@ -13,18 +13,9 @@ import { formatApiError } from "../../utils/formatApiError";
 export default function StudentSettings() {
   const { user, profile, logout } = useAuth();
   const navigate = useNavigate();
-  const [notifJobs, setNotifJobs] = useState(true);
-  const [notifMessages, setNotifMessages] = useState(true);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const { toast, showToast, clearToast } = useToast();
-
-  const handleSave = (e) => {
-    e.preventDefault();
-    // Notification preferences are local-only for this V1 — there is no
-    // backend field to persist them against yet.
-    showToast("Préférences enregistrées.");
-  };
 
   const handleDeleteAccount = async () => {
     setDeleting(true);
@@ -43,26 +34,13 @@ export default function StudentSettings() {
     <div className="mx-auto max-w-xl">
       <h2 className="font-display text-xl font-semibold text-ink-900">Paramètres</h2>
 
-      <form onSubmit={handleSave} className="mt-6 flex flex-col gap-5 rounded-card border border-mist-200 bg-white p-6 shadow-soft">
+      <div className="mt-6 flex flex-col gap-5 rounded-card border border-mist-200 bg-white p-6 shadow-soft">
         <h3 className="font-display text-base font-semibold text-ink-900">Compte</h3>
         <Field label="Email" hint="L'email de connexion ne peut pas être modifié pour l'instant">
           <Input type="email" value={user?.email || ""} disabled />
         </Field>
 
-        <div className="border-t border-mist-200 pt-5">
-          <h3 className="font-display text-base font-semibold text-ink-900">Notifications</h3>
-          <label className="mt-3 flex items-center justify-between">
-            <span className="text-sm text-ink-700">Nouvelles offres correspondant à mon profil</span>
-            <input type="checkbox" checked={notifJobs} onChange={(e) => setNotifJobs(e.target.checked)} className="h-4 w-4 rounded border-mist-200 text-primary-700" />
-          </label>
-          <label className="mt-3 flex items-center justify-between">
-            <span className="text-sm text-ink-700">Nouveaux messages</span>
-            <input type="checkbox" checked={notifMessages} onChange={(e) => setNotifMessages(e.target.checked)} className="h-4 w-4 rounded border-mist-200 text-primary-700" />
-          </label>
-        </div>
-
-        <Button type="submit" icon={Save} className="self-start">Enregistrer</Button>
-      </form>
+      </div>
 
       <div className="mt-6 rounded-card border border-danger-100 bg-white p-6">
         <h3 className="font-display text-base font-semibold text-danger-500">Zone sensible</h3>

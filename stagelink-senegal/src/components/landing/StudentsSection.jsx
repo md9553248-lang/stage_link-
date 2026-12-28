@@ -28,10 +28,7 @@ export default function StudentsSection() {
 
         <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {BENEFITS.map((b) => (
-            <li
-              key={b.text}
-              className="flex items-center gap-3 rounded-xl bg-white p-4 shadow-soft"
-            >
+            <li key={b.text} className="flex items-center gap-3 rounded-xl bg-white p-4 shadow-soft">
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary-100 text-primary-700">
                 <b.icon size={17} />
               </span>

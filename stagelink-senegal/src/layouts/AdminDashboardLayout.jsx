@@ -1,4 +1,12 @@
-import { BarChart3, Briefcase, Building2, CheckCircle2, GraduationCap, LayoutDashboard, Users } from "lucide-react";
+import {
+  BarChart3,
+  Briefcase,
+  Building2,
+  CheckCircle2,
+  GraduationCap,
+  LayoutDashboard,
+  Users,
+} from "lucide-react";
 import DashboardLayout from "./DashboardLayout";
 
 const ITEMS = [

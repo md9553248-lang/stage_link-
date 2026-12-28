@@ -42,7 +42,7 @@ export default function HowItWorksPage() {
         icon={Building2}
         title="Pour les entreprises"
         steps={COMPANY_STEPS}
-        cta={{ to: "/inscription", label: "Publier une offre" }}
+        cta={{ to: "/inscription/entreprise", label: "Publier une offre" }}
         accent
       />
     </div>
