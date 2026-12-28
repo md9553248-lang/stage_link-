@@ -28,4 +28,11 @@ const loginValidator = [
   body("password").notEmpty().withMessage("Password is required"),
 ];
 
-module.exports = { registerValidator, loginValidator };
+const forgotValidator = [body("email").isEmail().withMessage("A valid email is required").normalizeEmail()];
+
+const resetValidator = [
+  body("token").isString().notEmpty(),
+  body("password").isLength({ min: 8 }).withMessage("Password must be at least 8 characters long"),
+];
+
+module.exports = { registerValidator, loginValidator, forgotValidator, resetValidator };

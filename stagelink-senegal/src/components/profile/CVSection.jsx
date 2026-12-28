@@ -4,7 +4,7 @@ import SectionCard from "./SectionCard";
 import Button from "../Button";
 import Modal from "../Modal";
 import { formatDate } from "../../utils/format";
-import { assetUrl } from "../../utils/apiMappers";
+import { openProtectedFile } from "../../utils/protectedFile";
 import * as studentProfileService from "../../services/studentProfileService";
 import { formatApiError } from "../../utils/formatApiError";
 
@@ -70,10 +70,10 @@ export default function CVSection({ studentId, cvUrl, cvFileName, cvUploadedAt, 
       <div className="mt-4 flex flex-wrap gap-2">
         {cvUrl && (
           <>
-            <Button as="a" href={assetUrl(cvUrl)} target="_blank" rel="noreferrer" variant="secondary" size="sm" icon={Eye}>
+            <Button variant="secondary" size="sm" icon={Eye} onClick={() => openProtectedFile(`/students/${studentId}/cv`)}>
               Voir
             </Button>
-            <Button as="a" href={assetUrl(cvUrl)} download={cvFileName || true} variant="secondary" size="sm" icon={Download}>
+            <Button variant="secondary" size="sm" icon={Download} onClick={() => openProtectedFile(`/students/${studentId}/cv`, { download: cvFileName || "CV.pdf" })}>
               Télécharger
             </Button>
           </>

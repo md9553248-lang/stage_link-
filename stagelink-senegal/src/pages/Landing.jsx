@@ -1,3 +1,4 @@
+import Reveal from "../components/Reveal";
 import Hero from "../components/landing/Hero";
 import SearchSection from "../components/landing/SearchSection";
 import PopularJobs from "../components/landing/PopularJobs";
@@ -10,12 +11,24 @@ export default function Landing() {
   return (
     <>
       <Hero />
-      <SearchSection />
-      <PopularJobs />
-      <HowItWorks />
-      <StudentsSection />
-      <CompaniesSection />
-      <StatsSection />
+      <Reveal>
+        <SearchSection />
+      </Reveal>
+      <Reveal>
+        <PopularJobs />
+      </Reveal>
+      <Reveal>
+        <HowItWorks />
+      </Reveal>
+      <Reveal>
+        <StudentsSection />
+      </Reveal>
+      <Reveal>
+        <CompaniesSection />
+      </Reveal>
+      <Reveal>
+        <StatsSection />
+      </Reveal>
     </>
   );
 }

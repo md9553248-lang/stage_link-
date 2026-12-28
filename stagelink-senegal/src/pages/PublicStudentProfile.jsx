@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
-import { Spinner } from "../components/Loading";
+import { PageSkeleton } from "../components/Loading";
 import EmptyState from "../components/EmptyState";
 import ErrorState from "../components/ErrorState";
 import ProfileHeader from "../components/profile/ProfileHeader";
@@ -36,9 +36,7 @@ export default function PublicStudentProfile() {
 
   if (status === "loading") {
     return (
-      <div className="container-page flex min-h-[50vh] items-center justify-center py-16">
-        <Spinner size={28} />
-      </div>
+      <PageSkeleton />
     );
   }
 

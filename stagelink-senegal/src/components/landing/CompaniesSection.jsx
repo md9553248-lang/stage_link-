@@ -20,7 +20,7 @@ export default function CompaniesSection() {
               key={f.text}
               className="flex items-center gap-3 rounded-xl bg-white/5 p-4 ring-1 ring-white/10"
             >
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent-500/20 text-accent-500">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-primary-100">
                 <f.icon size={17} />
               </span>
               <span className="text-sm font-medium text-paper/90">{f.text}</span>
@@ -29,13 +29,11 @@ export default function CompaniesSection() {
         </ul>
 
         <div className="order-1 lg:order-2">
-          <span className="font-mono-tag text-xs uppercase tracking-widest text-accent-500">
+          <span className="font-mono-tag text-xs uppercase tracking-widest text-primary-100">
             Pour les entreprises
           </span>
-          <h2 className="mt-2 font-display text-2xl font-semibold sm:text-3xl">
-            Trouvez vos futurs talents
-          </h2>
-          <Button as={Link} to="/inscription" variant="accent" className="mt-7">
+          <h2 className="mt-2 font-display text-2xl font-semibold sm:text-3xl">Trouvez vos futurs talents</h2>
+          <Button as={Link} to="/inscription/entreprise" variant="secondary" className="mt-7">
             Publier une offre
           </Button>
         </div>

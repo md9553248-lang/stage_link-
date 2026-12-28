@@ -15,6 +15,7 @@ const {
   NOTIFICATION_TYPES,
   ROLES,
 } = require("../utils/constants");
+const { getCompanyContext } = require("../utils/companyContext");
 const { UPLOADS_ROOT } = require("../config/upload");
 const { reviewVerification } = require("../services/adminVerificationService");
 
@@ -99,7 +100,7 @@ const downloadDocument = asyncHandler(async (req, res) => {
 
   // Check access: must be ADMIN or member of this company
   if (req.user.role !== ROLES.ADMIN) {
-    const userCompany = await CompanyProfile.findOne({ where: { userId: req.user.id } });
+    const userCompany = (await getCompanyContext(req.user.id))?.company;
     if (!userCompany || userCompany.id !== doc.companyId) {
       throw ApiError.forbidden("Vous n'êtes pas autorisé(e) à télécharger ce document");
     }

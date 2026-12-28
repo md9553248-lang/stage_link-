@@ -1,4 +1,4 @@
-import { Spinner } from "../../components/Loading";
+import { PageSkeleton } from "../../components/Loading";
 import Toast from "../../components/Toast";
 import { useToast } from "../../hooks/useToast";
 import { useAuth } from "../../context/AuthContext";
@@ -20,9 +20,7 @@ export default function StudentProfile() {
 
   if (!profile) {
     return (
-      <div className="flex min-h-[40vh] items-center justify-center">
-        <Spinner size={26} />
-      </div>
+      <PageSkeleton />
     );
   }
 

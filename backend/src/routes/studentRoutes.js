@@ -1,6 +1,7 @@
 const router = require("express").Router();
 const studentController = require("../controllers/studentController");
 const authMiddleware = require("../middlewares/authMiddleware");
+const optionalAuth = require("../middlewares/optionalAuthMiddleware");
 const validateRequest = require("../middlewares/validateRequest");
 const handleUpload = require("../middlewares/handleUpload");
 const { uploadCv, uploadPhoto } = require("../config/upload");
@@ -10,7 +11,8 @@ const idParam = uuidParam("id");
 const subIdParam = uuidParam("subId");
 
 // ── Core profile ─────────────────────────────────────────────
-router.get("/:id", idParam, validateRequest, studentController.getStudent);
+router.get("/:id/cv", authMiddleware, idParam, validateRequest, studentController.downloadCv);
+router.get("/:id", optionalAuth, idParam, validateRequest, studentController.getStudent);
 router.put("/:id", authMiddleware, idParam, validateRequest, studentController.updateStudent);
 router.delete("/:id", authMiddleware, idParam, validateRequest, studentController.deleteStudent);
 

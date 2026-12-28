@@ -10,7 +10,7 @@ import Button from "../../components/Button";
 import Toast from "../../components/Toast";
 import Pagination from "../../components/Pagination";
 import { Select } from "../../components/Input";
-import { Spinner } from "../../components/Loading";
+import { PageSkeleton } from "../../components/Loading";
 import { formatDate } from "../../utils/format";
 import { APPLICATION_TYPE_LABELS, REJECTION_REASONS } from "../../data/constants";
 import { useToast } from "../../hooks/useToast";
@@ -73,7 +73,7 @@ export default function CompanyApplications() {
       </div>
 
       {status === "loading" && (
-        <div className="mt-10 flex justify-center"><Spinner size={26} /></div>
+        <PageSkeleton />
       )}
 
       {status === "error" && (

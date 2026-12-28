@@ -9,13 +9,13 @@ import { REGIONS, STUDY_LEVELS, SECTORS } from "../../data/constants";
 import { useAuth } from "../../context/AuthContext";
 import { formatApiError } from "../../utils/formatApiError";
 
+const LINK = "font-medium text-primary-700 hover:text-primary-900";
 const STUDENT_STEPS = ["Profil", "Informations", "Mot de passe"];
 const COMPANY_STEPS = ["Profil", "Entreprise", "Mot de passe"];
 
-export default function Register() {
+export default function Register({ accountType }) {
   const navigate = useNavigate();
   const { register } = useAuth();
-  const [accountType, setAccountType] = useState(null);
   const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -52,43 +52,12 @@ export default function Register() {
       </div>
 
       <div className="w-full max-w-lg rounded-card border border-mist-200 bg-white p-6 shadow-soft sm:p-8">
-        {accountType && (
-          <>
-            <div className="mb-7">
-              <StepProgress steps={steps} current={step} />
-            </div>
-          </>
-        )}
-
-        {!accountType && (
-          <div>
-            <h1 className="text-center font-display text-2xl font-semibold text-ink-900">
-              Qui êtes-vous ?
-            </h1>
-            <p className="mt-1.5 text-center text-sm text-ink-500">Choisissez votre profil pour commencer.</p>
-
-            <div className="mt-7 grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <button
-                onClick={() => setAccountType("etudiant")}
-                aria-pressed="false"
-                className="flex flex-col items-center gap-3 rounded-card border border-mist-200 p-6 text-center transition-colors hover:border-primary-600 hover:bg-primary-50 focus-visible:border-primary-600"
-              >
-                <span className="text-3xl" aria-hidden="true">🎓</span>
-                <span className="font-display text-base font-semibold text-ink-900">Étudiant</span>
-                <span className="text-xs text-ink-500">Trouver un stage et développer son expérience</span>
-              </button>
-              <button
-                onClick={() => setAccountType("entreprise")}
-                aria-pressed="false"
-                className="flex flex-col items-center gap-3 rounded-card border border-mist-200 p-6 text-center transition-colors hover:border-primary-600 hover:bg-primary-50 focus-visible:border-primary-600"
-              >
-                <span className="text-3xl" aria-hidden="true">🏢</span>
-                <span className="font-display text-base font-semibold text-ink-900">Entreprise</span>
-                <span className="text-xs text-ink-500">Trouver les futurs talents</span>
-              </button>
-            </div>
-          </div>
-        )}
+        <h1 className="mb-6 text-center font-display text-2xl font-semibold text-ink-900">
+          {accountType === "entreprise" ? "Créer un compte entreprise" : "Créer votre compte"}
+        </h1>
+        <div className="mb-7">
+          <StepProgress steps={steps} current={step} />
+        </div>
 
         {accountType === "etudiant" && (
           <form onSubmit={step === 3 ? handleFinish : (e) => { e.preventDefault(); setStep(step + 1); }} className="flex flex-col gap-4">
@@ -131,7 +100,7 @@ export default function Register() {
               </Field>
             )}
 
-            <StepButtons step={step} setStep={setStep} setAccountType={setAccountType} loading={loading} isLast={step === 3} />
+            <StepButtons step={step} setStep={setStep} loading={loading} isLast={step === 3} />
           </form>
         )}
 
@@ -181,31 +150,40 @@ export default function Register() {
               </Field>
             )}
 
-            <StepButtons step={step} setStep={setStep} setAccountType={setAccountType} loading={loading} isLast={step === 3} />
+            <StepButtons step={step} setStep={setStep} loading={loading} isLast={step === 3} />
           </form>
         )}
       </div>
 
-      {!accountType && (
-        <p className="mt-6 text-sm text-ink-500">
-          Déjà un compte ?{" "}
-          <Link to="/connexion" className="font-medium text-primary-700 hover:text-primary-900">Connexion</Link>
+      <div className="mt-6 flex flex-col items-center gap-2 text-sm text-ink-500">
+        <p>
+          {accountType === "entreprise" ? "Vous êtes étudiant ?" : "Vous êtes une entreprise ?"}{" "}
+          <Link to={accountType === "entreprise" ? "/inscription" : "/inscription/entreprise"} className={LINK}>
+            {accountType === "entreprise" ? "Créer un compte étudiant" : "Créer un compte entreprise"}
+          </Link>
         </p>
-      )}
+        <p>
+          Déjà un compte ? <Link to="/connexion" className={LINK}>Connexion</Link>
+        </p>
+      </div>
     </div>
   );
 }
 
-function StepButtons({ step, setStep, setAccountType, loading, isLast }) {
+function StepButtons({ step, setStep, loading, isLast }) {
   return (
     <div className="mt-2 flex items-center justify-between gap-3">
-      <button
-        type="button"
-        onClick={() => (step === 1 ? setAccountType(null) : setStep(step - 1))}
-        className="flex items-center gap-1 text-sm font-medium text-ink-500 hover:text-ink-900"
-      >
-        <ChevronLeft size={15} /> Retour
-      </button>
+      {step > 1 ? (
+        <button
+          type="button"
+          onClick={() => setStep(step - 1)}
+          className="flex items-center gap-1 text-sm font-medium text-ink-500 hover:text-ink-900"
+        >
+          <ChevronLeft size={15} /> Retour
+        </button>
+      ) : (
+        <span />
+      )}
       <Button type="submit" loading={loading}>
         {isLast ? "Créer mon compte" : "Continuer"}
       </Button>

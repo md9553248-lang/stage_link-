@@ -7,7 +7,7 @@ import EmptyState from "../../components/EmptyState";
 import ErrorState from "../../components/ErrorState";
 import VerificationBadge from "../../components/VerificationBadge";
 import MatchScore from "../../components/MatchScore";
-import { Spinner } from "../../components/Loading";
+import { PageSkeleton } from "../../components/Loading";
 import { ApplicationTrendChart, PeriodSelect, StatusBreakdownChart } from "../../components/DashboardCharts";
 import * as applicationService from "../../services/applicationService";
 import * as companyService from "../../services/companyService";
@@ -40,9 +40,7 @@ export default function CompanyOverview() {
 
   if (status === "loading") {
     return (
-      <div className="flex min-h-[40vh] items-center justify-center">
-        <Spinner size={26} />
-      </div>
+      <PageSkeleton />
     );
   }
 

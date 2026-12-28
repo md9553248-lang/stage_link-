@@ -7,7 +7,7 @@ import Modal from "../../components/Modal";
 import Toast from "../../components/Toast";
 import EmptyState from "../../components/EmptyState";
 import ErrorState from "../../components/ErrorState";
-import { Spinner } from "../../components/Loading";
+import { PageSkeleton } from "../../components/Loading";
 import { useToast } from "../../hooks/useToast";
 import { formatDate } from "../../utils/format";
 import * as internshipService from "../../services/internshipService";
@@ -62,7 +62,7 @@ export default function CompanyListings() {
       </div>
 
       {status === "loading" && (
-        <div className="mt-10 flex justify-center"><Spinner size={26} /></div>
+        <PageSkeleton />
       )}
 
       {status === "error" && (

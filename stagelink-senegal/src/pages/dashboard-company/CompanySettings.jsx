@@ -3,7 +3,7 @@ import { Save } from "lucide-react";
 import { Field, Input, Select } from "../../components/Input";
 import Button from "../../components/Button";
 import Toast from "../../components/Toast";
-import { Spinner } from "../../components/Loading";
+import { PageSkeleton } from "../../components/Loading";
 import { useToast } from "../../hooks/useToast";
 import { SECTORS, REGIONS } from "../../data/constants";
 import { useAuth } from "../../context/AuthContext";
@@ -43,9 +43,7 @@ export default function CompanySettings() {
 
   if (!form) {
     return (
-      <div className="flex min-h-[40vh] items-center justify-center">
-        <Spinner size={26} />
-      </div>
+      <PageSkeleton />
     );
   }
 

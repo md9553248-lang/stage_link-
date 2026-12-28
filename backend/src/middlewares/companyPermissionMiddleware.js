@@ -1,5 +1,6 @@
 const ApiError = require("../utils/ApiError");
-const { CompanyProfile, CompanyMember } = require("../models");
+const { CompanyProfile } = require("../models");
+const { getCompanyContext } = require("../utils/companyContext");
 const { ROLES, COMPANY_ROLES } = require("../utils/constants");
 
 /**
@@ -29,48 +30,19 @@ function companyPermissionMiddleware(allowedRoles = Object.values(COMPANY_ROLES)
       }
 
       // 1. Check if user is the direct owner of a company profile
-      let company = await CompanyProfile.findOne({ where: { userId: req.user.id } });
-      let memberRole = COMPANY_ROLES.OWNER;
-
-      // 2. If not direct owner, check if user is a member of an existing company
-      if (!company) {
-        const membership = await CompanyMember.findOne({
-          where: { userId: req.user.id, isActive: true },
-          include: [{ model: CompanyProfile, as: "company" }],
-        });
-
-        if (membership && membership.company) {
-          company = membership.company;
-          memberRole = membership.role;
-          req.companyMember = membership;
-        }
-      } else {
-        // Direct owner: ensure CompanyMember record exists for consistency
-        let ownerMember = await CompanyMember.findOne({
-          where: { companyId: company.id, userId: req.user.id },
-        });
-        if (!ownerMember) {
-          ownerMember = await CompanyMember.create({
-            companyId: company.id,
-            userId: req.user.id,
-            role: COMPANY_ROLES.OWNER,
-            isActive: true,
-          });
-        }
-        req.companyMember = ownerMember;
-      }
-
-      if (!company) {
+      const context = await getCompanyContext(req.user.id);
+      if (!context) {
         throw ApiError.badRequest("You do not belong to any registered company");
       }
+      const { company, role: memberRole } = context;
+      req.companyMember = context.member;
 
-      // If a specific companyId is targeted in the route, verify ownership
-      const paramCompanyId = req.params.companyId || req.params.id;
-      if (paramCompanyId && paramCompanyId !== company.id) {
+      // req.params.id désigne un site, un document ou un membre, pas l'entreprise :
+      // chaque contrôleur filtre ensuite par companyId.
+      if (req.params.companyId && req.params.companyId !== company.id) {
         throw ApiError.forbidden("You do not have access to this company");
       }
 
-      // 3. Verify role requirement
       if (!allowedRoles.includes(memberRole)) {
         throw ApiError.forbidden(`Insufficient permissions. Required: ${allowedRoles.join(", ")}`);
       }
