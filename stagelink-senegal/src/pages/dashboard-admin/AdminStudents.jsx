@@ -24,7 +24,13 @@ export default function AdminStudents() {
   useEffect(fetchData, []);
   if (state === "loading")
     return (
+<<<<<<< HEAD
       <PageSkeleton />
+=======
+      <div className="flex min-h-[40vh] items-center justify-center">
+        <Spinner size={28} />
+      </div>
+>>>>>>> f2f78fdb910351ecccfba3c7d1e8190f1b940470
     );
   if (state === "error")
     return <ErrorState title="Impossible de charger les étudiants" onRetry={fetchData} />;

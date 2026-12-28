@@ -4,7 +4,11 @@ import { Search, Users } from "lucide-react";
 import { Input } from "../../components/Input";
 import EmptyState from "../../components/EmptyState";
 import ErrorState from "../../components/ErrorState";
+<<<<<<< HEAD
 import { PageSkeleton } from "../../components/Loading";
+=======
+import { Spinner } from "../../components/Loading";
+>>>>>>> f2f78fdb910351ecccfba3c7d1e8190f1b940470
 import api from "../../services/api";
 
 export default function CompanyCandidates() {
@@ -44,7 +48,11 @@ export default function CompanyCandidates() {
       </div>
 
       {status === "loading" ? (
+<<<<<<< HEAD
         <PageSkeleton />
+=======
+        <div className="mt-10 flex justify-center"><Spinner size={28} /></div>
+>>>>>>> f2f78fdb910351ecccfba3c7d1e8190f1b940470
       ) : status === "error" ? (
         <div className="mt-6"><ErrorState title="Impossible de charger les candidats" onRetry={fetchData} /></div>
       ) : filtered.length > 0 ? (

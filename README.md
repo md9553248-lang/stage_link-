@@ -179,6 +179,10 @@ VITE_API_URL=http://localhost:5000/api/v1
 
 ## Limites connues et suite
 
+<<<<<<< HEAD
+=======
+- La suppression d'un compte étudiant efface le profil, mais pas encore le compte de connexion.
+>>>>>>> f2f78fdb910351ecccfba3c7d1e8190f1b940470
 - Il n'y a pas de messagerie.
 - La confirmation de l'adresse e-mail n'est pas obligatoire.
 - `db:migrate` ne gère ni les changements de type ni les suppressions de colonnes.

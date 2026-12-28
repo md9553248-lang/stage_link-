@@ -2,7 +2,11 @@ import { useEffect, useState } from "react";
 import { Search } from "lucide-react";
 import * as companyService from "../services/companyService";
 import ErrorState from "../components/ErrorState";
+<<<<<<< HEAD
 import { PageSkeleton } from "../components/Loading";
+=======
+import { Spinner } from "../components/Loading";
+>>>>>>> f2f78fdb910351ecccfba3c7d1e8190f1b940470
 import CompanyCard from "../components/CompanyCard";
 import { Input } from "../components/Input";
 import EmptyState from "../components/EmptyState";
@@ -48,7 +52,11 @@ export default function Companies() {
       </div>
 
       {status === "loading" ? (
+<<<<<<< HEAD
         <PageSkeleton />
+=======
+        <div className="flex justify-center py-12"><Spinner size={28} /></div>
+>>>>>>> f2f78fdb910351ecccfba3c7d1e8190f1b940470
       ) : status === "error" ? (
         <ErrorState title="Impossible de charger les entreprises" onRetry={fetchData} />
       ) : filtered.length > 0 ? (
