@@ -27,7 +27,10 @@ app.use(express.json({ limit: "2mb" }));
 app.use(express.urlencoded({ extended: true }));
 
 // ── Static file serving (uploaded CVs and profile photos) ──────────
-app.use("/uploads", express.static(path.join(__dirname, "..", "uploads")));
+// Seuls les photos et logos sont publics. CV et documents passent par des routes protégées.
+["profiles", "logos"].forEach((dir) => {
+  app.use(`/uploads/${dir}`, express.static(path.join(__dirname, "..", "uploads", dir)));
+});
 
 // ── Logging ────────────────────────────────────────────────
 app.use(morgan(env.isProduction ? "combined" : "dev"));

@@ -18,6 +18,9 @@ const ApplicationStatusHistory = require("./ApplicationStatusHistory");
 const Domain = require("./Domain");
 const Specialization = require("./Specialization");
 const Skill = require("./Skill");
+const AccountToken = require("./AccountToken");
+
+User.hasMany(AccountToken, { foreignKey: "userId", onDelete: "CASCADE" });
 
 // User → StudentProfile (1:1)
 User.hasOne(StudentProfile, { foreignKey: "userId", as: "studentProfile", onDelete: "CASCADE" });
@@ -153,6 +156,7 @@ module.exports = {
   Domain,
   Specialization,
   Skill,
+  AccountToken,
   // Phase 11
   CompanyLocation,
   CompanyDomain,

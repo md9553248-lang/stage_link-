@@ -3,6 +3,7 @@ const { getSpecialization } = require("../controllers/domainController");
 const { uuidParam } = require("../utils/validators/commonValidators");
 const validateRequest = require("../middlewares/validateRequest");
 
+router.get("/stats", require("../controllers/statsController").getPublicStats);
 router.use("/auth", require("./authRoutes"));
 router.use("/students", require("./studentRoutes"));
 router.use("/companies", require("./companyRoutes"));

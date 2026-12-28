@@ -4,11 +4,14 @@ const ApiError = require("../utils/ApiError");
 const {
   Application, Internship, StudentProfile, CompanyProfile, ApplicationStatusHistory,
 } = require("../models");
-const { ROLES, APPLICATION_STATUSES, APPLICATION_TYPES, NOTIFICATION_TYPES, INTERVIEW_RESPONSES } = require("../utils/constants");
+const { ROLES, APPLICATION_STATUSES, APPLICATION_TYPES, NOTIFICATION_TYPES, INTERVIEW_RESPONSES, INTERNSHIP_STATUSES } = require("../utils/constants");
 const { calculateMatch } = require("../services/matching/matchingService");
 const { FULL_INCLUDE } = require("../services/studentProfileService");
 const { recordEvent, notifyStudentOfEvent } = require("../services/applicationLifecycleService");
 const { Notification } = require("../models");
+
+const { getCompanyContext, canRecruit } = require("../utils/companyContext");
+const { sendCv } = require("../utils/cvAccess");
 
 const STUDENT_INCLUDE = { model: StudentProfile, as: "student", include: FULL_INCLUDE };
 const INTERNSHIP_INCLUDE = { model: Internship, as: "internship", include: [{ model: CompanyProfile, as: "company" }] };
@@ -45,12 +48,21 @@ const createApplication = asyncHandler(async (req, res) => {
   if (!studentProfile) throw ApiError.badRequest("Complete your student profile before applying");
 
   const { internshipId, coverLetter, message, useProfileCv } = req.body;
-  const cvUrl = useProfileCv === false && req.body.cvUrl ? req.body.cvUrl : studentProfile.cvUrl;
+  const cvUrl = studentProfile.cvUrl;
 
   if (internshipId) {
     // ── Classic offer application ──
     const internship = await Internship.findByPk(internshipId);
-    if (!internship) throw ApiError.notFound("Internship not found");
+    if (!internship || internship.status === INTERNSHIP_STATUSES.DRAFT) {
+      throw ApiError.notFound("Internship not found");
+    }
+    if (internship.status !== INTERNSHIP_STATUSES.PUBLISHED) {
+      throw ApiError.badRequest("Cette offre n'accepte plus de candidatures");
+    }
+    const deadline = internship.applicationDeadline;
+    if (deadline && new Date(deadline).toISOString().slice(0, 10) < new Date().toISOString().slice(0, 10)) {
+      throw ApiError.badRequest("La date limite de candidature est dépassée");
+    }
 
     const existing = await Application.findOne({ where: { studentId: studentProfile.id, internshipId } });
     if (existing) throw ApiError.conflict("You have already applied to this internship");
@@ -109,7 +121,7 @@ const createSpontaneousRequest = asyncHandler(async (req, res) => {
     desiredPosition, desiredDomain, desiredType, desiredStartDate, desiredDuration, desiredWorkMode,
     coverLetter, message, useProfileCv,
   } = req.body;
-  const cvUrl = useProfileCv === false && req.body.cvUrl ? req.body.cvUrl : studentProfile.cvUrl;
+  const cvUrl = studentProfile.cvUrl;
 
   const application = await Application.create({
     studentId: studentProfile.id,
@@ -147,7 +159,7 @@ const listApplications = asyncHandler(async (req, res) => {
     if (!studentProfile) return sendSuccess(res, { message: "Applications", data: [], pagination: emptyPagination(page, limit) });
     where.studentId = studentProfile.id;
   } else if (req.user.role === ROLES.COMPANY) {
-    const companyProfile = await CompanyProfile.findOne({ where: { userId: req.user.id } });
+    const companyProfile = (await getCompanyContext(req.user.id))?.company;
     if (!companyProfile) return sendSuccess(res, { message: "Applications", data: [], pagination: emptyPagination(page, limit) });
     where.companyId = companyProfile.id;
     if (req.query.internshipId) where.internshipId = req.query.internshipId;
@@ -378,14 +390,31 @@ async function assertApplicationAccess(req, application) {
   }
 
   if (req.user.role === ROLES.COMPANY) {
-    const companyProfile = await CompanyProfile.findOne({ where: { userId: req.user.id } });
-    if (!companyProfile || companyProfile.id !== application.companyId) {
+    const context = await getCompanyContext(req.user.id);
+    if (!context || context.company.id !== application.companyId) {
       throw ApiError.forbidden("You can only access applications sent to your own company");
+    }
+    // Un simple membre consulte mais ne décide pas.
+    if (req.method !== "GET" && !canRecruit(context)) {
+      throw ApiError.forbidden("Votre rôle permet uniquement la consultation");
     }
   }
 }
 
+const downloadApplicationCv = asyncHandler(async (req, res) => {
+  const application = await Application.findByPk(req.params.id, {
+    include: [{ model: StudentProfile, as: "student" }],
+  });
+  if (!application) throw ApiError.notFound("Application not found");
+  await assertApplicationAccess(req, application);
+  if (req.user.role === ROLES.COMPANY && application.status === APPLICATION_STATUSES.WITHDRAWN) {
+    throw ApiError.forbidden("La candidature a été retirée");
+  }
+  return sendCv(res, application.student, application.cvUrl);
+});
+
 module.exports = {
+  downloadApplicationCv,
   createApplication, createSpontaneousRequest, listApplications, getApplication, updateApplication,
   markReviewing, acceptApplication, rejectApplication, withdrawApplication,
   markViewed, proposeInterview, respondToInterview,

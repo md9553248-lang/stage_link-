@@ -6,6 +6,7 @@ const {
   StudentSkill, StudentLanguage, InternshipPreference,
 } = require("../models");
 const { ROLES } = require("../utils/constants");
+const { canAccessCv, sendCv } = require("../utils/cvAccess");
 const {
   getOwnedProfile, getFullProfile, recomputeCompletion, deleteUploadedFile, FULL_INCLUDE,
 } = require("../services/studentProfileService");
@@ -26,6 +27,11 @@ const getStudent = asyncHandler(async (req, res) => {
   const publicProfile = profile.toJSON();
   delete publicProfile.phone;
   delete publicProfile.dateOfBirth;
+  if (!(await canAccessCv(req.user, profile))) {
+    delete publicProfile.cvUrl;
+    delete publicProfile.cvFileName;
+    delete publicProfile.cvUploadedAt;
+  }
   return sendSuccess(res, { message: "Student profile", data: publicProfile });
 });
 
@@ -176,6 +182,13 @@ const updatePreferences = asyncHandler(async (req, res) => {
 });
 
 // ── CV & photo uploads ──────────────────────────────────────────────
+const downloadCv = asyncHandler(async (req, res) => {
+  const profile = await StudentProfile.findByPk(req.params.id);
+  if (!profile) throw ApiError.notFound("Student profile not found");
+  if (!(await canAccessCv(req.user, profile))) throw ApiError.forbidden("Accès au CV non autorisé");
+  return sendCv(res, profile, profile.cvUrl);
+});
+
 const uploadCv = asyncHandler(async (req, res) => {
   const profile = await getOwnedProfile(req.params.id, req.user);
   if (!req.file) throw ApiError.badRequest("No file uploaded");
@@ -235,5 +248,5 @@ module.exports = {
   educations, experiences, projects, certifications,
   addSkill, removeSkill, addLanguage, removeLanguage,
   updatePreferences,
-  uploadCv, deleteCv, uploadPhoto, deletePhoto,
+  downloadCv, uploadCv, deleteCv, uploadPhoto, deletePhoto,
 };
