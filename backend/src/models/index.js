@@ -19,6 +19,7 @@ const Domain = require("./Domain");
 const Specialization = require("./Specialization");
 const Skill = require("./Skill");
 const AccountToken = require("./AccountToken");
+<<<<<<< HEAD
 const Message = require("./Message");
 const CvSetting = require("./CvSetting");
 
@@ -27,6 +28,8 @@ StudentProfile.hasOne(CvSetting, { foreignKey: "studentId", onDelete: "CASCADE" 
 Application.hasMany(Message, { foreignKey: "applicationId", as: "messages", onDelete: "CASCADE" });
 Message.belongsTo(Application, { foreignKey: "applicationId", as: "application" });
 Message.belongsTo(User, { foreignKey: "senderUserId", as: "sender", onDelete: "SET NULL" });
+=======
+>>>>>>> origin/main
 
 User.hasMany(AccountToken, { foreignKey: "userId", onDelete: "CASCADE" });
 
@@ -165,8 +168,11 @@ module.exports = {
   Specialization,
   Skill,
   AccountToken,
+<<<<<<< HEAD
   Message,
   CvSetting,
+=======
+>>>>>>> origin/main
   // Phase 11
   CompanyLocation,
   CompanyDomain,

@@ -4,7 +4,15 @@ import { Input, Select } from "../../components/Input";
 import Button from "../../components/Button";
 import EmptyState from "../../components/EmptyState";
 import ErrorState from "../../components/ErrorState";
+<<<<<<< HEAD
 import { PageSkeleton } from "../../components/Loading";
+=======
+<<<<<<< HEAD
+import { PageSkeleton } from "../../components/Loading";
+=======
+import { Spinner } from "../../components/Loading";
+>>>>>>> f2f78fdb910351ecccfba3c7d1e8190f1b940470
+>>>>>>> origin/main
 import ConfirmDialog from "../../components/ConfirmDialog";
 import * as adminService from "../../services/adminService";
 
@@ -38,7 +46,17 @@ export default function AdminInternships() {
   };
   if (state === "loading")
     return (
+<<<<<<< HEAD
       <PageSkeleton />
+=======
+<<<<<<< HEAD
+      <PageSkeleton />
+=======
+      <div className="flex min-h-[40vh] items-center justify-center">
+        <Spinner size={28} />
+      </div>
+>>>>>>> f2f78fdb910351ecccfba3c7d1e8190f1b940470
+>>>>>>> origin/main
     );
   if (state === "error") return <ErrorState title="Impossible de charger les offres" onRetry={fetchData} />;
   return (

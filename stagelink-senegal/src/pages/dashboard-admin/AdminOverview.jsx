@@ -24,7 +24,17 @@ export default function AdminOverview() {
 
   if (state === "loading")
     return (
+<<<<<<< HEAD
       <PageSkeleton />
+=======
+<<<<<<< HEAD
+      <PageSkeleton />
+=======
+      <div className="flex min-h-[40vh] items-center justify-center">
+        <Spinner size={28} />
+      </div>
+>>>>>>> f2f78fdb910351ecccfba3c7d1e8190f1b940470
+>>>>>>> origin/main
     );
   if (state === "error")
     return <ErrorState title="Impossible de charger le tableau de bord administrateur" onRetry={fetchData} />;
