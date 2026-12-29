@@ -54,14 +54,11 @@ const ResetPassword = lazy(() =>
   import("./pages/auth/AccountPages").then((m) => ({ default: m.ResetPassword })),
 );
 const VerifyEmail = lazy(() => import("./pages/auth/AccountPages").then((m) => ({ default: m.VerifyEmail })));
-<<<<<<< HEAD
 
 const Messages = lazy(() => import("./pages/Messages"));
 const MessageRedirect = lazy(() => import("./pages/MessageRedirect"));
 
 const CvBuilder = lazy(() => import("./pages/dashboard-student/CvBuilder"));
-=======
->>>>>>> origin/main
 
 export default function App() {
   return (
@@ -86,12 +83,9 @@ export default function App() {
             but still requires an authenticated STUDENT. */}
         <Route element={<ProtectedRoute />}>
           <Route path="/invitation/:token" element={<AcceptInvitation />} />
-<<<<<<< HEAD
           <Route element={<RoleRoute allow={["STUDENT", "COMPANY"]} />}>
             <Route path="/messages/:applicationId" element={<MessageRedirect />} />
           </Route>
-=======
->>>>>>> origin/main
           <Route element={<RoleRoute allow={["STUDENT"]} />}>
             <Route path="/recommendations" element={<Recommendations />} />
             <Route path="/entreprises/:id/demande-stage" element={<SpontaneousRequestForm />} />
@@ -118,10 +112,7 @@ export default function App() {
             <Route path="cv" element={<CvBuilder />} />
             <Route path="candidatures" element={<StudentApplications />} />
             <Route path="favoris" element={<StudentFavorites />} />
-<<<<<<< HEAD
             <Route path="messages/:applicationId?" element={<Messages />} />
-=======
->>>>>>> origin/main
             <Route path="parametres" element={<StudentSettings />} />
           </Route>
         </Route>

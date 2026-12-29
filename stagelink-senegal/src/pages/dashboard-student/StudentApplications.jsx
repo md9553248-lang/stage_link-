@@ -8,7 +8,7 @@ import ErrorState from "../../components/ErrorState";
 import Pagination from "../../components/Pagination";
 import { PageSkeleton } from "../../components/Loading";
 import { formatDate } from "../../utils/format";
-import { APPLICATION_STATUSES, APPLICATION_TYPE_LABELS } from "../../data/constants";
+import { APPLICATION_STATUSES } from "../../data/constants";
 import * as applicationService from "../../services/applicationService";
 
 const PAGE_SIZE = 10;

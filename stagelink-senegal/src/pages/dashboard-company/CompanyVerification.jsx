@@ -1,14 +1,14 @@
 import { useState, useEffect, useRef } from "react";
 import {
   CheckCircle2, Clock, AlertCircle, ShieldCheck, UploadCloud,
-  FileText, Trash2, Download, ExternalLink, Send
+  FileText, Trash2, Download, Send
 } from "lucide-react";
 import { Field, Input, Select } from "../../components/Input";
 import Button from "../../components/Button";
 import Toast from "../../components/Toast";
 import { PageSkeleton } from "../../components/Loading";
 import { useToast } from "../../hooks/useToast";
-import { VERIFICATION_STATUSES, VERIFICATION_DOC_TYPES } from "../../data/constants";
+import { VERIFICATION_DOC_TYPES } from "../../data/constants";
 import { openProtectedFile } from "../../utils/protectedFile";
 import * as companyService from "../../services/companyService";
 import { formatApiError } from "../../utils/formatApiError";

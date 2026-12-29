@@ -19,11 +19,8 @@ Plateforme web qui met en relation les **étudiants** sénégalais et les **entr
 - Profil complet : formations, expériences, projets, compétences, CV et photo
 - Recherche d'offres avec filtres, favoris et recommandations
 - Candidatures, demandes spontanées et réponse aux propositions d'entretien
-<<<<<<< HEAD
 - Générateur de CV en PDF, avec trois modèles
 - Messagerie avec les entreprises, rattachée à chaque candidature
-=======
->>>>>>> origin/main
 
 **Entreprises**
 - Publication et gestion des offres
@@ -184,21 +181,12 @@ VITE_API_URL=http://localhost:5000/api/v1
 
 ## Limites connues et suite
 
-<<<<<<< HEAD
-=======
-<<<<<<< HEAD
-=======
-- La suppression d'un compte étudiant efface le profil, mais pas encore le compte de connexion.
->>>>>>> f2f78fdb910351ecccfba3c7d1e8190f1b940470
-- Il n'y a pas de messagerie.
->>>>>>> origin/main
 - La confirmation de l'adresse e-mail n'est pas obligatoire.
 - `db:migrate` ne gère ni les changements de type ni les suppressions de colonnes.
-- `npm audit` signale des dépendances à mettre à jour.
 
-Prochaines étapes : e-mails de suivi des candidatures, amélioration de l'affichage mobile, puis mise en ligne.
+Prochaines étapes : amélioration de l'affichage mobile et mise en ligne.
 
 ## Documentation complémentaire
 
-- `backend/README.md` : détail des routes (ne couvre pas encore les derniers changements)
+- `backend/README.md` : guide du backend et principales routes de l'API
 - `backend/StageLink.postman_collection.json` : requêtes prêtes pour Postman

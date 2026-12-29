@@ -4,9 +4,9 @@ API REST Node.js/Express pour StageLink Sénégal, la plateforme de mise en
 relation entre étudiants à la recherche d'un stage et entreprises qui
 proposent des stages.
 
-> **Statut** : cette API est développée et testée de façon autonome. Elle
-> n'est **pas encore connectée** au frontend React/Vite (`/stagelink-senegal`) —
-> ce sera l'objet d'une prochaine phase.
+> **Statut** : cette API alimente le frontend React/Vite situé dans
+> `../stagelink-senegal`. Les tests d'intégration nécessitent une base de
+> développement configurée dans `.env`.
 
 ---
 

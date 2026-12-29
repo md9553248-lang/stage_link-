@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Bell, Eye, Calendar, Sparkles, CheckCircle2, Inbox, Users, XCircle } from "lucide-react";
+import { Bell, Eye, Calendar, Sparkles, CheckCircle2, Inbox, XCircle } from "lucide-react";
 import * as notificationService from "../services/notificationService";
 import { formatRelativeDays } from "../utils/format";
 

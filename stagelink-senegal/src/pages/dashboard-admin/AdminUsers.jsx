@@ -1,33 +1,26 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Search, UserRound } from "lucide-react";
 import { Input, Select } from "../../components/Input";
 import EmptyState from "../../components/EmptyState";
 import ErrorState from "../../components/ErrorState";
 import Button from "../../components/Button";
-<<<<<<< HEAD
 import { PageSkeleton } from "../../components/Loading";
-=======
-<<<<<<< HEAD
-import { PageSkeleton } from "../../components/Loading";
-=======
-import { Spinner } from "../../components/Loading";
->>>>>>> f2f78fdb910351ecccfba3c7d1e8190f1b940470
->>>>>>> origin/main
 import ConfirmDialog from "../../components/ConfirmDialog";
 import * as adminService from "../../services/adminService";
 import { formatApiError } from "../../utils/formatApiError";
 
 export default function AdminUsers() {
   const [search, setSearch] = useState("");
+  const [submittedSearch, setSubmittedSearch] = useState("");
   const [role, setRole] = useState("");
   const [data, setData] = useState({ data: [], pagination: {} });
   const [state, setState] = useState("loading");
   const [error, setError] = useState("");
 
-  const fetchData = () => {
+  const fetchData = useCallback(() => {
     setState("loading");
     adminService
-      .getUsers({ search, role, limit: 20 })
+      .getUsers({ search: submittedSearch, role, limit: 20 })
       .then((result) => {
         setData(result);
         setState("success");
@@ -36,8 +29,15 @@ export default function AdminUsers() {
         setError(formatApiError(err, "Impossible de charger les utilisateurs"));
         setState("error");
       });
+  }, [role, submittedSearch]);
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
+
+  const handleSearch = () => {
+    if (submittedSearch === search) fetchData();
+    else setSubmittedSearch(search);
   };
-  useEffect(fetchData, [role]);
 
   const [dialog, setDialog] = useState(null);
   const toggleStatus = (user) =>
@@ -59,17 +59,7 @@ export default function AdminUsers() {
 
   if (state === "loading")
     return (
-<<<<<<< HEAD
       <PageSkeleton />
-=======
-<<<<<<< HEAD
-      <PageSkeleton />
-=======
-      <div className="flex min-h-[40vh] items-center justify-center">
-        <Spinner size={28} />
-      </div>
->>>>>>> f2f78fdb910351ecccfba3c7d1e8190f1b940470
->>>>>>> origin/main
     );
   if (state === "error")
     return <ErrorState title={error || "Impossible de charger les utilisateurs"} onRetry={fetchData} />;
@@ -88,7 +78,7 @@ export default function AdminUsers() {
           placeholder="Rechercher par nom ou email"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && fetchData()}
+          onKeyDown={(e) => e.key === "Enter" && handleSearch()}
         />
         <Select value={role} onChange={(e) => setRole(e.target.value)}>
           <option value="">Tous les rôles</option>
@@ -96,7 +86,7 @@ export default function AdminUsers() {
           <option value="COMPANY">Entreprises</option>
           <option value="ADMIN">Administrateurs</option>
         </Select>
-        <Button icon={Search} onClick={fetchData}>
+        <Button icon={Search} onClick={handleSearch}>
           Rechercher
         </Button>
       </div>

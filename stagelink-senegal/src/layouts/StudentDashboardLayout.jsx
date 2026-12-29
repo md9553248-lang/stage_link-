@@ -1,8 +1,4 @@
-<<<<<<< HEAD
 import { LayoutDashboard, UserCircle, Search, Sparkles, FileText, Heart, Settings, MessageSquare, FileUser } from "lucide-react";
-=======
-import { LayoutDashboard, UserCircle, Search, Sparkles, FileText, Heart, Settings } from "lucide-react";
->>>>>>> origin/main
 import DashboardLayout from "./DashboardLayout";
 
 const ITEMS = [

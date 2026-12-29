@@ -6,7 +6,7 @@ import Button from "../../components/Button";
 import Toast from "../../components/Toast";
 import { PageSkeleton } from "../../components/Loading";
 import { useToast } from "../../hooks/useToast";
-import { DOMAINS, REGIONS, JOB_TYPES, DURATIONS, WORK_MODES, STUDY_LEVELS } from "../../data/constants";
+import { REGIONS, JOB_TYPES, DURATIONS, WORK_MODES, STUDY_LEVELS } from "../../data/constants";
 import DomainSpecializationPicker from "../../components/DomainSpecializationPicker";
 import { normalizeInternship, labelToTypeCode, labelToWorkModeCode } from "../../utils/apiMappers";
 import * as internshipService from "../../services/internshipService";

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Building2, Search } from "lucide-react";
 import { Input, Select } from "../../components/Input";
 import Button from "../../components/Button";
@@ -9,33 +9,31 @@ import * as adminService from "../../services/adminService";
 
 export default function AdminCompanies() {
   const [search, setSearch] = useState("");
+  const [submittedSearch, setSubmittedSearch] = useState("");
   const [verificationStatus, setVerificationStatus] = useState("");
   const [data, setData] = useState(null);
   const [state, setState] = useState("loading");
-  const fetchData = () => {
+  const fetchData = useCallback(() => {
     setState("loading");
     adminService
-      .getCompanies({ search, verificationStatus, limit: 20 })
+      .getCompanies({ search: submittedSearch, verificationStatus, limit: 20 })
       .then((result) => {
         setData(result);
         setState("success");
       })
       .catch(() => setState("error"));
+  }, [submittedSearch, verificationStatus]);
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
+
+  const handleSearch = () => {
+    if (submittedSearch === search) fetchData();
+    else setSubmittedSearch(search);
   };
-  useEffect(fetchData, [verificationStatus]);
   if (state === "loading")
     return (
-<<<<<<< HEAD
       <PageSkeleton />
-=======
-<<<<<<< HEAD
-      <PageSkeleton />
-=======
-      <div className="flex min-h-[40vh] items-center justify-center">
-        <Spinner size={28} />
-      </div>
->>>>>>> f2f78fdb910351ecccfba3c7d1e8190f1b940470
->>>>>>> origin/main
     );
   if (state === "error")
     return <ErrorState title="Impossible de charger les entreprises" onRetry={fetchData} />;
@@ -51,7 +49,7 @@ export default function AdminCompanies() {
           placeholder="Rechercher une entreprise"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && fetchData()}
+          onKeyDown={(e) => e.key === "Enter" && handleSearch()}
         />
         <Select value={verificationStatus} onChange={(e) => setVerificationStatus(e.target.value)}>
           <option value="">Tous les statuts</option>
@@ -60,7 +58,7 @@ export default function AdminCompanies() {
           <option value="VERIFIED">Vérifiées</option>
           <option value="REJECTED">Refusées</option>
         </Select>
-        <Button icon={Search} onClick={fetchData}>
+        <Button icon={Search} onClick={handleSearch}>
           Rechercher
         </Button>
       </div>

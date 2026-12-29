@@ -1,12 +1,11 @@
 import { useState, useEffect } from "react";
-import { Users, UserPlus, Mail, Shield, Trash2, Clock, Check, AlertCircle } from "lucide-react";
+import { UserPlus, Mail, Shield, Clock } from "lucide-react";
 import { Field, Input, Select } from "../../components/Input";
 import Button from "../../components/Button";
 import ConfirmDialog from "../../components/ConfirmDialog";
 import Modal from "../../components/Modal";
 import Toast from "../../components/Toast";
 import { PageSkeleton } from "../../components/Loading";
-import EmptyState from "../../components/EmptyState";
 import { useToast } from "../../hooks/useToast";
 import { useAuth } from "../../context/AuthContext";
 import { TEAM_ROLES } from "../../data/constants";

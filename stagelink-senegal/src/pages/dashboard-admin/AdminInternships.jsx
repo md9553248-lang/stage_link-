@@ -1,37 +1,37 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Briefcase, Search } from "lucide-react";
 import { Input, Select } from "../../components/Input";
 import Button from "../../components/Button";
 import EmptyState from "../../components/EmptyState";
 import ErrorState from "../../components/ErrorState";
-<<<<<<< HEAD
 import { PageSkeleton } from "../../components/Loading";
-=======
-<<<<<<< HEAD
-import { PageSkeleton } from "../../components/Loading";
-=======
-import { Spinner } from "../../components/Loading";
->>>>>>> f2f78fdb910351ecccfba3c7d1e8190f1b940470
->>>>>>> origin/main
 import ConfirmDialog from "../../components/ConfirmDialog";
 import * as adminService from "../../services/adminService";
 
 export default function AdminInternships() {
   const [search, setSearch] = useState("");
+  const [submittedSearch, setSubmittedSearch] = useState("");
   const [status, setStatus] = useState("");
   const [data, setData] = useState(null);
   const [state, setState] = useState("loading");
-  const fetchData = () => {
+  const fetchData = useCallback(() => {
     setState("loading");
     adminService
-      .getInternships({ search, status, limit: 20 })
+      .getInternships({ search: submittedSearch, status, limit: 20 })
       .then((result) => {
         setData(result);
         setState("success");
       })
       .catch(() => setState("error"));
+  }, [status, submittedSearch]);
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
+
+  const handleSearch = () => {
+    if (submittedSearch === search) fetchData();
+    else setSubmittedSearch(search);
   };
-  useEffect(fetchData, [status]);
   const [dialog, setDialog] = useState(null);
   const toggle = (item) => {
     const next = item.status === "PUBLISHED" ? "CLOSED" : "PUBLISHED";
@@ -46,17 +46,7 @@ export default function AdminInternships() {
   };
   if (state === "loading")
     return (
-<<<<<<< HEAD
       <PageSkeleton />
-=======
-<<<<<<< HEAD
-      <PageSkeleton />
-=======
-      <div className="flex min-h-[40vh] items-center justify-center">
-        <Spinner size={28} />
-      </div>
->>>>>>> f2f78fdb910351ecccfba3c7d1e8190f1b940470
->>>>>>> origin/main
     );
   if (state === "error") return <ErrorState title="Impossible de charger les offres" onRetry={fetchData} />;
   return (
@@ -71,7 +61,7 @@ export default function AdminInternships() {
           placeholder="Rechercher une offre"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && fetchData()}
+          onKeyDown={(e) => e.key === "Enter" && handleSearch()}
         />
         <Select value={status} onChange={(e) => setStatus(e.target.value)}>
           <option value="">Tous les statuts</option>
@@ -79,7 +69,7 @@ export default function AdminInternships() {
           <option value="DRAFT">Brouillons</option>
           <option value="CLOSED">Fermées</option>
         </Select>
-        <Button icon={Search} onClick={fetchData}>
+        <Button icon={Search} onClick={handleSearch}>
           Rechercher
         </Button>
       </div>

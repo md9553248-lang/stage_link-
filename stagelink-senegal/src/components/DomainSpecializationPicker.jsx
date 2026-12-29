@@ -46,9 +46,10 @@ export default function DomainSpecializationPicker({
   const currentDomainObj = domains.find(
     (d) => d.id === domainValue || d.name === domainValue || d.slug === domainValue
   );
+  const currentDomainId = currentDomainObj?.id;
 
   useEffect(() => {
-    if (!currentDomainObj || !currentDomainObj.id || currentDomainObj.id.startsWith("dom-")) {
+    if (!currentDomainId || currentDomainId.startsWith("dom-")) {
       setSpecializations([]);
       return;
     }
@@ -56,7 +57,7 @@ export default function DomainSpecializationPicker({
     let isMounted = true;
     setLoadingSpecs(true);
     domainService
-      .getDomainSpecializations(currentDomainObj.id)
+      .getDomainSpecializations(currentDomainId)
       .then((specs) => {
         if (isMounted) {
           setSpecializations(specs || []);
@@ -73,7 +74,7 @@ export default function DomainSpecializationPicker({
     return () => {
       isMounted = false;
     };
-  }, [currentDomainObj?.id]);
+  }, [currentDomainId]);
 
   const handleDomainChange = (e) => {
     const val = e.target.value;

@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Save } from "lucide-react";
 import { Field, Input } from "../../components/Input";
 import Button from "../../components/Button";
 import Modal from "../../components/Modal";

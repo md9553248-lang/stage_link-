@@ -33,10 +33,6 @@ export default function HowItWorksPage() {
         </p>
       </div>
 
-<<<<<<< HEAD
-=======
-<<<<<<< HEAD
->>>>>>> origin/main
       <Reveal>
         <TimelineBlock
           icon={GraduationCap}
@@ -54,24 +50,6 @@ export default function HowItWorksPage() {
           accent
         />
       </Reveal>
-<<<<<<< HEAD
-=======
-=======
-      <TimelineBlock
-        icon={GraduationCap}
-        title="Pour les étudiants"
-        steps={STUDENT_STEPS}
-        cta={{ to: "/inscription", label: "Créer mon profil" }}
-      />
-      <TimelineBlock
-        icon={Building2}
-        title="Pour les entreprises"
-        steps={COMPANY_STEPS}
-        cta={{ to: "/inscription/entreprise", label: "Publier une offre" }}
-        accent
-      />
->>>>>>> f2f78fdb910351ecccfba3c7d1e8190f1b940470
->>>>>>> origin/main
     </div>
   );
 }

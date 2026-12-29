@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Search, GraduationCap } from "lucide-react";
 import { Input } from "../../components/Input";
 import Button from "../../components/Button";
@@ -9,32 +9,30 @@ import * as adminService from "../../services/adminService";
 
 export default function AdminStudents() {
   const [search, setSearch] = useState("");
+  const [submittedSearch, setSubmittedSearch] = useState("");
   const [data, setData] = useState(null);
   const [state, setState] = useState("loading");
-  const fetchData = () => {
+  const fetchData = useCallback(() => {
     setState("loading");
     adminService
-      .getStudents({ search, limit: 20 })
+      .getStudents({ search: submittedSearch, limit: 20 })
       .then((result) => {
         setData(result);
         setState("success");
       })
       .catch(() => setState("error"));
+  }, [submittedSearch]);
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
+
+  const handleSearch = () => {
+    if (submittedSearch === search) fetchData();
+    else setSubmittedSearch(search);
   };
-  useEffect(fetchData, []);
   if (state === "loading")
     return (
-<<<<<<< HEAD
       <PageSkeleton />
-=======
-<<<<<<< HEAD
-      <PageSkeleton />
-=======
-      <div className="flex min-h-[40vh] items-center justify-center">
-        <Spinner size={28} />
-      </div>
->>>>>>> f2f78fdb910351ecccfba3c7d1e8190f1b940470
->>>>>>> origin/main
     );
   if (state === "error")
     return <ErrorState title="Impossible de charger les étudiants" onRetry={fetchData} />;
@@ -50,9 +48,9 @@ export default function AdminStudents() {
           placeholder="Rechercher un étudiant"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && fetchData()}
+          onKeyDown={(e) => e.key === "Enter" && handleSearch()}
         />
-        <Button icon={Search} onClick={fetchData}>
+        <Button icon={Search} onClick={handleSearch}>
           Rechercher
         </Button>
       </div>

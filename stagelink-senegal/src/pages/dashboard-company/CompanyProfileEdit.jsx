@@ -1,8 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import {
-  Building2, Camera, Trash2, Globe, Mail, Phone, MapPin,
-  Plus, ExternalLink, Save, Check, AlertCircle, Sparkles
+  Building2, Camera, Trash2, MapPin, Plus, ExternalLink, Save, Check
 } from "lucide-react";
 import { Field, Input, Select } from "../../components/Input";
 import Button from "../../components/Button";
