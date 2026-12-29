@@ -110,7 +110,8 @@ export default function Footer() {
           <h3 className="font-display text-sm font-semibold text-ink-900">Contact</h3>
           <ul className="flex flex-col gap-2.5 text-sm text-ink-500">
             <li className="flex items-center gap-2">
-              <Mail size={15} /> contact@stagelink.sn
+              <Mail size={15} className="shrink-0" />
+              <span className="min-w-0 break-all">contact@stagelink.sn</span>
             </li>
             <li className="flex items-center gap-2">
               <Phone size={15} /> +221 33 800 00 00

@@ -187,7 +187,7 @@ async function recentCompanyActivity(companyId, userId) {
 
 async function getAdminDashboard(periodValue) {
   const { period, start } = getPeriodStart(periodValue);
-  const [users, candidates, companies, verifiedCompanies, activeOffers, applications, newUsers, pendingVerifications] = await Promise.all([
+  const [users, candidates, companies, verifiedCompanies, activeOffers, applications, newUsers, pendingVerifications, applicationTrend, statusBreakdown, recentActivity] = await Promise.all([
     User.count(),
     StudentProfile.count(),
     CompanyProfile.count(),
@@ -196,8 +196,56 @@ async function getAdminDashboard(periodValue) {
     Application.count(),
     User.count({ where: { createdAt: { [Op.gte]: start } } }),
     CompanyVerificationRequest.count({ where: { status: VERIFICATION_STATUSES.PENDING } }),
+    trend({}, null, null, start),
+    groupedStatuses({}),
+    recentAdminActivity(),
   ]);
-  return { period, stats: { users, candidates, companies, verifiedCompanies, activeOffers, applications, newUsers, pendingVerifications }, alerts: { pendingVerifications } };
+  return {
+    period,
+    stats: { users, candidates, companies, verifiedCompanies, activeOffers, applications, newUsers, pendingVerifications },
+    alerts: { pendingVerifications },
+    applicationTrend,
+    statusBreakdown,
+    recentActivity,
+  };
+}
+
+async function recentAdminActivity() {
+  const [users, internships, applicationEvents, verificationRequests] = await Promise.all([
+    User.findAll({ attributes: ["id", "role", "createdAt"], order: [["createdAt", "DESC"]], limit: 5 }),
+    Internship.findAll({ attributes: ["id", "title", "createdAt"], order: [["createdAt", "DESC"]], limit: 5 }),
+    ApplicationStatusHistory.findAll({
+      attributes: ["id", "status", "note", "createdAt"],
+      order: [["createdAt", "DESC"]],
+      limit: 10,
+    }),
+    CompanyVerificationRequest.findAll({ attributes: ["id", "createdAt"], order: [["createdAt", "DESC"]], limit: 5 }),
+  ]);
+
+  return [
+    ...users.map((user) => ({
+      id: `user-${user.id}`,
+      label: `Nouveau compte ${user.role === "STUDENT" ? "étudiant" : user.role === "COMPANY" ? "entreprise" : "administrateur"}`,
+      createdAt: user.createdAt,
+    })),
+    ...internships.map((internship) => ({
+      id: `internship-${internship.id}`,
+      label: `Nouvelle offre créée : ${internship.title}`,
+      createdAt: internship.createdAt,
+    })),
+    ...applicationEvents.map((event) => ({
+      id: `application-${event.id}`,
+      label: event.note || `Candidature : ${event.status}`,
+      createdAt: event.createdAt,
+    })),
+    ...verificationRequests.map((request) => ({
+      id: `verification-${request.id}`,
+      label: "Demande de vérification déposée",
+      createdAt: request.createdAt,
+    })),
+  ]
+    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+    .slice(0, 10);
 }
 
 module.exports = { getCandidateDashboard, getCompanyDashboard, getAdminDashboard };

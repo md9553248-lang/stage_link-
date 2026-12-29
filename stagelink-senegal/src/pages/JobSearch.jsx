@@ -8,6 +8,7 @@ import EmptyState from "../components/EmptyState";
 import ErrorState from "../components/ErrorState";
 import { JobCardSkeleton } from "../components/Loading";
 import { Input } from "../components/Input";
+import Button from "../components/Button";
 import { useFavorites } from "../hooks/useFavorites";
 import { SORT_OPTIONS } from "../data/constants";
 import * as internshipService from "../services/internshipService";
@@ -16,14 +17,13 @@ import { normalizeInternship, labelToTypeCode, labelToWorkModeCode } from "../ut
 const PAGE_SIZE = 6;
 const SUGGESTIONS = ["Développement web", "Marketing digital", "Réseaux", "Comptabilité", "Communication", "Gestion"];
 
-const SORT_TO_API = { pertinence: "recent", date: "recent", compatibilite: "recent", duree: "duration" };
-
 export default function JobSearch() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [page, setPage] = useState(1);
-  const [sortBy, setSortBy] = useState("pertinence");
+  const [sortBy, setSortBy] = useState("recent");
+  const [searchQuery, setSearchQuery] = useState(searchParams.get("q") || "");
   const { isFavorite, toggleFavorite, isStudent } = useFavorites();
 
   const [jobs, setJobs] = useState([]);
@@ -38,6 +38,10 @@ export default function JobSearch() {
     duree: searchParams.get("duree") || "",
     mode: searchParams.get("mode") || "",
   };
+
+  useEffect(() => {
+    setSearchQuery(filters.q);
+  }, [filters.q]);
 
   const updateFilters = (next) => {
     const params = new URLSearchParams();
@@ -64,7 +68,7 @@ export default function JobSearch() {
           workMode: filters.mode ? labelToWorkModeCode(filters.mode) : undefined,
           page,
           limit: PAGE_SIZE,
-          sort: SORT_TO_API[sortBy] || "recent",
+          sort: sortBy,
         })
         .then((res) => {
           setJobs((res.data || []).map(normalizeInternship));
@@ -96,14 +100,24 @@ export default function JobSearch() {
         <h1 className="font-display text-2xl font-semibold text-ink-900 sm:text-3xl">
           Trouvez le stage qui vous correspond
         </h1>
-        <div className="mt-5 max-w-xl">
-          <Input
-            icon={Search}
-            placeholder="Rechercher un poste, une compétence, une entreprise…"
-            value={filters.q}
-            onChange={(e) => updateFilters({ ...filters, q: e.target.value })}
-          />
-        </div>
+        <form
+          className="mt-5 flex max-w-xl gap-2"
+          onSubmit={(event) => {
+            event.preventDefault();
+            updateFilters({ ...filters, q: searchQuery.trim() });
+          }}
+        >
+          <div className="min-w-0 flex-1">
+            <Input
+              icon={Search}
+              placeholder="Rechercher un poste, une compétence, une entreprise…"
+              aria-label="Rechercher une offre de stage"
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
+            />
+          </div>
+          <Button type="submit" icon={Search}>Rechercher</Button>
+        </form>
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <span className="text-xs text-ink-500">Suggestions populaires :</span>
           {SUGGESTIONS.map((s) => (

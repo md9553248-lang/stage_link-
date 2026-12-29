@@ -12,7 +12,7 @@ import Pagination from "../../components/Pagination";
 import { Select } from "../../components/Input";
 import { PageSkeleton } from "../../components/Loading";
 import { formatDate } from "../../utils/format";
-import { APPLICATION_TYPE_LABELS, REJECTION_REASONS } from "../../data/constants";
+import { APPLICATION_STATUSES, APPLICATION_TYPE_LABELS, REJECTION_REASONS } from "../../data/constants";
 import { useToast } from "../../hooks/useToast";
 import * as applicationService from "../../services/applicationService";
 import { formatApiError } from "../../utils/formatApiError";
@@ -24,6 +24,7 @@ export default function CompanyApplications() {
   const [pagination, setPagination] = useState({ pages: 0, total: 0 });
   const [page, setPage] = useState(1);
   const [typeFilter, setTypeFilter] = useState("all");
+  const [statusFilter, setStatusFilter] = useState("all");
   const [status, setStatus] = useState("loading");
   const [confirm, setConfirm] = useState(null); // { app, action: "accept" | "reject" }
   const [rejectReason, setRejectReason] = useState("");
@@ -33,7 +34,12 @@ export default function CompanyApplications() {
   const fetchApplications = () => {
     setStatus("loading");
     applicationService
-      .list({ type: typeFilter === "all" ? undefined : typeFilter, page, limit: PAGE_SIZE })
+      .list({
+        type: typeFilter === "all" ? undefined : typeFilter,
+        status: statusFilter === "all" ? undefined : statusFilter,
+        page,
+        limit: PAGE_SIZE,
+      })
       .then((res) => {
         setApplications(res.data);
         setPagination(res.pagination);
@@ -42,7 +48,7 @@ export default function CompanyApplications() {
       .catch(() => setStatus("error"));
   };
 
-  useEffect(fetchApplications, [typeFilter, page]);
+  useEffect(fetchApplications, [typeFilter, statusFilter, page]);
 
   const runConfirm = async () => {
     if (!confirm) return;
@@ -67,9 +73,18 @@ export default function CompanyApplications() {
       <p className="mt-1 text-sm text-ink-500">Examinez et répondez aux candidatures et demandes de stage.</p>
 
       <div className="mt-5 flex flex-wrap gap-2">
-        <FilterChip active={typeFilter === "all"} onClick={() => { setTypeFilter("all"); setPage(1); }}>Toutes</FilterChip>
+        <FilterChip active={typeFilter === "all"} onClick={() => { setTypeFilter("all"); setPage(1); }}>Tous les types</FilterChip>
         <FilterChip active={typeFilter === "JOB_OFFER"} onClick={() => { setTypeFilter("JOB_OFFER"); setPage(1); }}>Sur une offre</FilterChip>
         <FilterChip active={typeFilter === "SPONTANEOUS_REQUEST"} onClick={() => { setTypeFilter("SPONTANEOUS_REQUEST"); setPage(1); }}>Spontanées</FilterChip>
+      </div>
+
+      <div className="mt-3 flex flex-wrap gap-2">
+        <FilterChip active={statusFilter === "all"} onClick={() => { setStatusFilter("all"); setPage(1); }}>Tous les statuts</FilterChip>
+        {Object.entries(APPLICATION_STATUSES).map(([key, conf]) => (
+          <FilterChip key={key} active={statusFilter === key} onClick={() => { setStatusFilter(key); setPage(1); }}>
+            {conf.label}
+          </FilterChip>
+        ))}
       </div>
 
       {status === "loading" && (
@@ -86,6 +101,9 @@ export default function CompanyApplications() {
 
       {status === "success" && applications.length > 0 && (
         <>
+          <p className="mt-4 text-sm text-ink-500" aria-live="polite">
+            {pagination.total} candidature{pagination.total > 1 ? "s" : ""}
+          </p>
           <div className="mt-6 flex flex-col gap-3">
             {applications.map((app) => {
               const isSpontaneous = app.type === "SPONTANEOUS_REQUEST";
@@ -170,7 +188,9 @@ export default function CompanyApplications() {
 function FilterChip({ active, onClick, children }) {
   return (
     <button
+      type="button"
       onClick={onClick}
+      aria-pressed={active}
       className={`rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors ${
         active ? "bg-primary-700 text-white" : "bg-white text-ink-700 border border-mist-200"
       }`}

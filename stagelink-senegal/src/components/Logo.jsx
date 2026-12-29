@@ -1,8 +1,8 @@
 import { Link } from "react-router-dom";
 
-export default function Logo({ withTagline = true, className = "" }) {
+export default function Logo({ withTagline = true, className = "", compact = false, onClick }) {
   return (
-    <Link to="/" className={`inline-flex items-center gap-2.5 ${className}`}>
+    <Link to="/" onClick={onClick} className={`inline-flex items-center gap-2.5 ${className}`}>
       <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary-700 text-paper shadow-soft">
         <svg width="18" height="18" viewBox="0 0 32 32" fill="none">
           <path
@@ -15,7 +15,7 @@ export default function Logo({ withTagline = true, className = "" }) {
           <circle cx="16" cy="24" r="1.8" fill="#D98E2B" />
         </svg>
       </span>
-      <span className="leading-none">
+      <span className={`leading-none ${compact ? "hidden" : ""}`}>
         <span className="block font-display text-lg font-semibold text-ink-900">
           StageLink
         </span>

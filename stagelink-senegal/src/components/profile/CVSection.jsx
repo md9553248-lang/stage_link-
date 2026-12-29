@@ -70,10 +70,29 @@ export default function CVSection({ studentId, cvUrl, cvFileName, cvUploadedAt, 
       <div className="mt-4 flex flex-wrap gap-2">
         {cvUrl && (
           <>
-            <Button variant="secondary" size="sm" icon={Eye} onClick={() => openProtectedFile(`/students/${studentId}/cv`)}>
+            <Button
+              variant="secondary"
+              size="sm"
+              icon={Eye}
+              onClick={() =>
+                openProtectedFile(`/students/${studentId}/cv`, {
+                  onError: (err) => onError(formatApiError(err, "Impossible d'ouvrir votre CV.")),
+                })
+              }
+            >
               Voir
             </Button>
-            <Button variant="secondary" size="sm" icon={Download} onClick={() => openProtectedFile(`/students/${studentId}/cv`, { download: cvFileName || "CV.pdf" })}>
+            <Button
+              variant="secondary"
+              size="sm"
+              icon={Download}
+              onClick={() =>
+                openProtectedFile(`/students/${studentId}/cv`, {
+                  download: cvFileName || "CV.pdf",
+                  onError: (err) => onError(formatApiError(err, "Impossible de télécharger votre CV.")),
+                })
+              }
+            >
               Télécharger
             </Button>
           </>

@@ -25,7 +25,7 @@ export default function SearchBar({ variant = "hero" }) {
   return (
     <form
       onSubmit={handleSubmit}
-      className={`flex w-full flex-col gap-3 rounded-card border border-mist-200 bg-white p-3 shadow-lift md:flex-row md:items-center md:p-3.5 ${
+      className={`flex w-full flex-col gap-3 rounded-card border border-mist-200 bg-white p-3 shadow-lift lg:flex-row lg:items-center lg:p-3.5 ${
         variant === "hero" ? "" : ""
       }`}
     >
@@ -39,22 +39,22 @@ export default function SearchBar({ variant = "hero" }) {
         />
       </div>
 
-      <div className="h-px w-full bg-mist-200 md:h-8 md:w-px" />
+      <div className="h-px w-full bg-mist-200 lg:h-8 lg:w-px" />
 
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 md:flex md:gap-2">
-        <Select icon={MapPin} value={region} onChange={(e) => setRegion(e.target.value)} className="border-transparent bg-mist md:w-36">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 lg:flex lg:gap-2">
+        <Select icon={MapPin} value={region} onChange={(e) => setRegion(e.target.value)} className="border-transparent bg-mist lg:w-36">
           <option value="">Région</option>
           {REGIONS.map((r) => (
             <option key={r} value={r}>{r}</option>
           ))}
         </Select>
-        <Select value={domain} onChange={(e) => setDomain(e.target.value)} className="border-transparent bg-mist md:w-44">
+        <Select value={domain} onChange={(e) => setDomain(e.target.value)} className="border-transparent bg-mist lg:w-44">
           <option value="">Domaine</option>
           {DOMAINS.map((d) => (
             <option key={d} value={d}>{d}</option>
           ))}
         </Select>
-        <Select icon={Briefcase} value={type} onChange={(e) => setType(e.target.value)} className="border-transparent bg-mist md:w-44">
+        <Select icon={Briefcase} value={type} onChange={(e) => setType(e.target.value)} className="border-transparent bg-mist lg:w-44">
           <option value="">Type de stage</option>
           {JOB_TYPES.map((t) => (
             <option key={t} value={t}>{t}</option>
@@ -62,7 +62,7 @@ export default function SearchBar({ variant = "hero" }) {
         </Select>
       </div>
 
-      <Button type="submit" size="lg" className="md:ml-1" fullWidth={false}>
+      <Button type="submit" size="lg" className="lg:ml-1" fullWidth={false}>
         Rechercher
       </Button>
     </form>

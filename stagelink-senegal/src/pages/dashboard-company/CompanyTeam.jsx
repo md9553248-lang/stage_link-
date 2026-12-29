@@ -6,6 +6,7 @@ import ConfirmDialog from "../../components/ConfirmDialog";
 import Modal from "../../components/Modal";
 import Toast from "../../components/Toast";
 import { PageSkeleton } from "../../components/Loading";
+import ErrorState from "../../components/ErrorState";
 import { useToast } from "../../hooks/useToast";
 import { useAuth } from "../../context/AuthContext";
 import { TEAM_ROLES } from "../../data/constants";
@@ -19,6 +20,7 @@ export default function CompanyTeam() {
   const [members, setMembers] = useState([]);
   const [invitations, setInvitations] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
 
   // Invite modal state
   const [inviteModalOpen, setInviteModalOpen] = useState(false);
@@ -29,14 +31,15 @@ export default function CompanyTeam() {
   const fetchTeamData = async () => {
     try {
       setLoading(true);
+      setLoadError("");
       const [membersData, invitesData] = await Promise.all([
-        companyService.getTeam().catch(() => []),
-        companyService.getInvitations().catch(() => []),
+        companyService.getTeam(),
+        companyService.getInvitations(),
       ]);
-      setMembers(membersData || []);
-      setInvitations(invitesData || []);
+      setMembers(membersData);
+      setInvitations(invitesData);
     } catch (err) {
-      showToast(formatApiError(err, "Impossible de charger l'équipe"), "error");
+      setLoadError(formatApiError(err, "Impossible de charger l'équipe"));
     } finally {
       setLoading(false);
     }
@@ -46,6 +49,13 @@ export default function CompanyTeam() {
     fetchTeamData();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const copyInviteLink = (token) => {
+    navigator.clipboard
+      .writeText(`${window.location.origin}/invitation/${token}`)
+      .then(() => showToast("Lien copié : envoyez-le à la personne invitée."))
+      .catch(() => showToast("Impossible de copier le lien", "error"));
+  };
 
   const handleSendInvite = async (e) => {
     e.preventDefault();
@@ -109,6 +119,10 @@ export default function CompanyTeam() {
     );
   }
 
+  if (loadError) {
+    return <ErrorState title="Impossible de charger l'équipe" description={loadError} onRetry={fetchTeamData} />;
+  }
+
   const currentUserMember = members.find((m) => m.userId === user?.id);
   const isOwner = currentUserMember?.role === "OWNER";
 
@@ -148,12 +162,45 @@ export default function CompanyTeam() {
       </div>
 
       {/* Members Table */}
-      <div className="rounded-card border border-mist-200 bg-white p-6 shadow-soft">
+      <div className="rounded-card border border-mist-200 bg-white p-4 shadow-soft sm:p-6">
         <h2 className="font-display text-base font-semibold text-ink-900">
           Collaborateurs actifs ({members.length})
         </h2>
 
-        <div className="mt-4 overflow-x-auto">
+        <div className="mt-4 grid gap-3 lg:hidden">
+          {members.map((m) => (
+            <article key={m.id} className="rounded-xl border border-mist-100 p-3">
+              <p className="break-all font-medium text-ink-900">{m.user?.email}</p>
+              <p className="mt-0.5 text-xs text-ink-400">Membre actif</p>
+              <div className="mt-3">
+                {isOwner && m.userId !== user?.id ? (
+                  <Select value={m.role} onChange={(e) => handleRoleChange(m.id, e.target.value)}>
+                    {Object.entries(TEAM_ROLES).map(([rKey, rVal]) => (
+                      <option key={rKey} value={rKey}>{rVal.label}</option>
+                    ))}
+                  </Select>
+                ) : (
+                  <span className="inline-flex rounded-full bg-mist-100 px-2.5 py-1 text-xs font-medium text-ink-700">
+                    {TEAM_ROLES[m.role]?.label || m.role}
+                  </span>
+                )}
+              </div>
+              {isOwner && m.userId !== user?.id ? (
+                <button
+                  type="button"
+                  onClick={() => handleRemoveMember(m.id)}
+                  className="mt-2 min-h-10 text-sm font-medium text-danger-600 hover:text-danger-800"
+                >
+                  Retirer de l'équipe
+                </button>
+              ) : m.userId === user?.id ? (
+                <p className="mt-2 text-xs italic text-ink-400">Vous</p>
+              ) : null}
+            </article>
+          ))}
+        </div>
+
+        <div className="mt-4 hidden overflow-x-auto lg:block">
           <table className="w-full text-left text-sm">
             <thead>
               <tr className="border-b border-mist-200 text-xs uppercase tracking-wider text-ink-400">
@@ -218,7 +265,7 @@ export default function CompanyTeam() {
       </div>
 
       {/* Invitations Table */}
-      <div className="rounded-card border border-mist-200 bg-white p-6 shadow-soft">
+      <div className="rounded-card border border-mist-200 bg-white p-4 shadow-soft sm:p-6">
         <h2 className="font-display text-base font-semibold text-ink-900">
           Invitations en attente ({invitations.filter((i) => i.status === "PENDING").length})
         </h2>
@@ -226,7 +273,48 @@ export default function CompanyTeam() {
         {invitations.length === 0 ? (
           <p className="mt-4 text-sm text-ink-400">Aucune invitation envoyée pour le moment.</p>
         ) : (
-          <div className="mt-4 overflow-x-auto">
+          <>
+            <div className="mt-4 grid gap-3 lg:hidden">
+              {invitations.map((inv) => (
+                <article key={inv.id} className="rounded-xl border border-mist-100 p-3">
+                  <div className="flex items-start justify-between gap-3">
+                    <p className="min-w-0 break-all font-medium text-ink-900">{inv.email}</p>
+                    <span
+                      className={`shrink-0 rounded-full px-2 py-1 text-xs font-medium ${
+                        inv.status === "PENDING"
+                          ? "bg-amber-50 text-amber-700"
+                          : inv.status === "ACCEPTED"
+                          ? "bg-green-50 text-green-700"
+                          : "bg-mist-100 text-ink-500"
+                      }`}
+                    >
+                      {inv.status === "PENDING" ? "En attente" : inv.status}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-xs text-ink-500">{TEAM_ROLES[inv.role]?.label || inv.role}</p>
+                  {inv.status === "PENDING" && (
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() => copyInviteLink(inv.token)}
+                        className="min-h-10 flex-1 rounded-lg bg-primary-50 px-3 text-sm font-medium text-primary-700 hover:bg-primary-100"
+                      >
+                        Copier le lien
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleCancelInvite(inv.id)}
+                        className="min-h-10 flex-1 rounded-lg bg-danger-100 px-3 text-sm font-medium text-danger-600 hover:bg-danger-100"
+                      >
+                        Annuler
+                      </button>
+                    </div>
+                  )}
+                </article>
+              ))}
+            </div>
+
+            <div className="mt-4 hidden overflow-x-auto lg:block">
             <table className="w-full text-left text-sm">
               <thead>
                 <tr className="border-b border-mist-200 text-xs uppercase tracking-wider text-ink-400">
@@ -261,12 +349,7 @@ export default function CompanyTeam() {
                       {inv.status === "PENDING" && (
                         <button
                           type="button"
-                          onClick={() =>
-                            navigator.clipboard
-                              .writeText(`${window.location.origin}/invitation/${inv.token}`)
-                              .then(() => showToast("Lien copié : envoyez-le à la personne invitée."))
-                              .catch(() => showToast("Impossible de copier le lien", "error"))
-                          }
+                          onClick={() => copyInviteLink(inv.token)}
                           className="mr-3 text-xs font-medium text-primary-700 hover:underline"
                         >
                           Copier le lien
@@ -286,7 +369,8 @@ export default function CompanyTeam() {
                 ))}
               </tbody>
             </table>
-          </div>
+            </div>
+          </>
         )}
       </div>
 

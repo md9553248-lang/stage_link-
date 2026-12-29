@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { Briefcase, Building2, ClipboardList, ShieldCheck, UserPlus, Users } from "lucide-react";
 import DashboardCard from "../../components/DashboardCard";
 import ErrorState from "../../components/ErrorState";
 import { PageSkeleton } from "../../components/Loading";
-import { PeriodSelect } from "../../components/DashboardCharts";
+import { ApplicationTrendChart, PeriodSelect, StatusBreakdownChart } from "../../components/DashboardCharts";
 import * as dashboardService from "../../services/dashboardService";
 
 export default function AdminOverview() {
@@ -54,11 +55,55 @@ export default function AdminOverview() {
           tone="accent"
         />
       </div>
-      <div className="rounded-card border border-mist-200 bg-white p-6 shadow-soft">
-        <h3 className="font-display text-base font-semibold text-ink-900">Alertes actuelles</h3>
-        <p className="mt-3 text-sm text-ink-600">
-          {stats.pendingVerifications} demande(s) de vérification attendent une revue.
-        </p>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <div className="rounded-card border border-mist-200 bg-white p-6 shadow-soft">
+          <h3 className="font-display text-base font-semibold text-ink-900">Évolution des candidatures</h3>
+          <ApplicationTrendChart data={data.applicationTrend} />
+        </div>
+        <div className="rounded-card border border-mist-200 bg-white p-6 shadow-soft">
+          <h3 className="font-display text-base font-semibold text-ink-900">Répartition des statuts</h3>
+          <StatusBreakdownChart data={data.statusBreakdown} />
+        </div>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <div className="rounded-card border border-mist-200 bg-white p-6 shadow-soft">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 className="font-display text-base font-semibold text-ink-900">Alertes actuelles</h3>
+              <p className="mt-3 text-sm text-ink-600">
+                {stats.pendingVerifications} demande{stats.pendingVerifications === 1 ? "" : "s"} de vérification en attente.
+              </p>
+            </div>
+            {stats.pendingVerifications > 0 && (
+              <Link
+                to="/dashboard/admin/verifications"
+                className="rounded-xl bg-primary-700 px-3.5 py-2 text-sm font-medium text-white transition-colors hover:bg-primary-800"
+              >
+                Examiner
+              </Link>
+            )}
+          </div>
+        </div>
+
+        <div className="rounded-card border border-mist-200 bg-white p-6 shadow-soft">
+          <h3 className="font-display text-base font-semibold text-ink-900">Activité récente</h3>
+          {data.recentActivity.length === 0 ? (
+            <p className="mt-3 text-sm text-ink-400">Aucune activité récente.</p>
+          ) : (
+            <ul className="mt-3 divide-y divide-mist-100">
+              {data.recentActivity.map((activity) => (
+                <li key={activity.id} className="py-3 first:pt-0">
+                  <p className="text-sm text-ink-700">{activity.label}</p>
+                  <p className="mt-1 text-xs text-ink-400">
+                    {new Date(activity.createdAt).toLocaleString("fr-FR", { dateStyle: "medium", timeStyle: "short" })}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       </div>
     </div>
   );

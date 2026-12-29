@@ -7,6 +7,7 @@ import { Field, Input, Select } from "../../components/Input";
 import Button from "../../components/Button";
 import Toast from "../../components/Toast";
 import { PageSkeleton } from "../../components/Loading";
+import ErrorState from "../../components/ErrorState";
 import { useToast } from "../../hooks/useToast";
 import { VERIFICATION_DOC_TYPES } from "../../data/constants";
 import { openProtectedFile } from "../../utils/protectedFile";
@@ -19,6 +20,7 @@ export default function CompanyVerification() {
 
   const [statusData, setStatusData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [uploadingDoc, setUploadingDoc] = useState(false);
   const [selectedDocType, setSelectedDocType] = useState("REGISTRATION_DOCUMENT");
@@ -36,6 +38,7 @@ export default function CompanyVerification() {
   const fetchVerificationStatus = async () => {
     try {
       setLoading(true);
+      setLoadError("");
       const data = await companyService.getVerification();
       setStatusData(data);
 
@@ -50,7 +53,7 @@ export default function CompanyVerification() {
         });
       }
     } catch (err) {
-      showToast(formatApiError(err, "Impossible de charger l'état de vérification"), "error");
+      setLoadError(formatApiError(err, "Impossible de charger l'état de vérification"));
     } finally {
       setLoading(false);
     }
@@ -129,6 +132,16 @@ export default function CompanyVerification() {
     );
   }
 
+  if (loadError || !statusData) {
+    return (
+      <ErrorState
+        title="Impossible de charger l'état de vérification"
+        description={loadError || "Aucune information de vérification n'a été retournée."}
+        onRetry={fetchVerificationStatus}
+      />
+    );
+  }
+
   const currentStatus = statusData?.verificationStatus || "UNVERIFIED";
 
   return (
@@ -180,7 +193,7 @@ export default function CompanyVerification() {
               <h2 className="font-display text-lg font-bold text-amber-900">Vérification en cours d'examen</h2>
               <p className="mt-1 text-sm text-amber-800 leading-relaxed">
                 Votre demande de vérification a bien été reçue. Notre équipe examine actuellement vos pièces justificatives.
-                Ce traitement prend généralement entre 24h et 48h ouvrées. Vous recevrez une notification dès validation.
+                Vous recevrez une notification lorsque son examen sera terminé.
               </p>
             </div>
           </div>
@@ -230,7 +243,7 @@ export default function CompanyVerification() {
                 </div>
                 <div className="rounded-xl border border-mist-200 bg-mist-50/60 p-3">
                   <p className="font-semibold text-ink-900">Candidatures qualifiées</p>
-                  <p className="mt-1 text-ink-500">Augmentez le taux de réponse des étudiants de plus de 40%.</p>
+                  <p className="mt-1 text-ink-500">La vérification renforce la confiance des candidats lorsqu'ils consultent votre profil.</p>
                 </div>
               </div>
             </div>
@@ -372,7 +385,11 @@ export default function CompanyVerification() {
                       <div className="flex items-center gap-3">
                         <button
                           type="button"
-                          onClick={() => openProtectedFile(`/company/verification/documents/${doc.id}/download`)}
+                          onClick={() =>
+                            openProtectedFile(`/company/verification/documents/${doc.id}/download`, {
+                              onError: (err) => showToast(formatApiError(err, "Impossible d'ouvrir ce document"), "error"),
+                            })
+                          }
                           className="flex items-center gap-1 text-xs font-medium text-primary-700 hover:underline"
                         >
                           <Download size={13} /> Voir
@@ -428,7 +445,11 @@ export default function CompanyVerification() {
 
                 <button
                   type="button"
-                  onClick={() => openProtectedFile(`/company/verification/documents/${doc.id}/download`)}
+                  onClick={() =>
+                    openProtectedFile(`/company/verification/documents/${doc.id}/download`, {
+                      onError: (err) => showToast(formatApiError(err, "Impossible d'ouvrir ce document"), "error"),
+                    })
+                  }
                   className="flex items-center gap-1 text-xs font-medium text-primary-700 hover:underline"
                 >
                   <Download size={13} /> Télécharger

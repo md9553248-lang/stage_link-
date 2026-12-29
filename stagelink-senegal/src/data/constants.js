@@ -47,10 +47,10 @@ export const DURATIONS = ["1 mois", "2 mois", "3 mois", "6 mois"];
 export const WORK_MODES = ["Sur site", "Hybride", "Télétravail"];
 
 export const SORT_OPTIONS = [
-  { value: "pertinence", label: "Pertinence" },
-  { value: "date", label: "Plus récentes" },
-  { value: "compatibilite", label: "Compatibilité" },
-  { value: "duree", label: "Durée" },
+  { value: "recent", label: "Plus récentes" },
+  { value: "oldest", label: "Plus anciennes" },
+  { value: "duration", label: "Durée" },
+  { value: "title", label: "Titre (A-Z)" },
 ];
 
 // Keys match the backend's APPLICATION_STATUSES enum exactly (see

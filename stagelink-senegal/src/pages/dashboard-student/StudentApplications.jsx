@@ -6,6 +6,7 @@ import Badge from "../../components/Badge";
 import EmptyState from "../../components/EmptyState";
 import ErrorState from "../../components/ErrorState";
 import Pagination from "../../components/Pagination";
+import Button from "../../components/Button";
 import { PageSkeleton } from "../../components/Loading";
 import { formatDate } from "../../utils/format";
 import { APPLICATION_STATUSES } from "../../data/constants";
@@ -40,11 +41,19 @@ export default function StudentApplications() {
       <p className="mt-1 text-sm text-ink-500">Suivez l'état de vos candidatures et demandes de stage en temps réel.</p>
 
       <div className="mt-5 flex flex-wrap gap-2">
-        <FilterChip active={filter === "all"} onClick={() => { setFilter("all"); setPage(1); }}>Toutes</FilterChip>
+        <FilterChip active={filter === "all"} onClick={() => { setFilter("all"); setPage(1); }}>
+          Toutes{filter === "all" && status === "success" ? ` (${pagination.total})` : ""}
+        </FilterChip>
         {Object.entries(APPLICATION_STATUSES).map(([key, conf]) => (
           <FilterChip key={key} active={filter === key} onClick={() => { setFilter(key); setPage(1); }}>{conf.label}</FilterChip>
         ))}
       </div>
+
+      {status === "success" && applications.length > 0 && (
+        <p className="mt-4 text-sm text-ink-500" aria-live="polite">
+          {pagination.total} résultat{pagination.total > 1 ? "s" : ""}
+        </p>
+      )}
 
       {status === "loading" && (
         <PageSkeleton />
@@ -55,7 +64,24 @@ export default function StudentApplications() {
       )}
 
       {status === "success" && applications.length === 0 && (
-        <div className="mt-6"><EmptyState icon={FileText} title="Aucune candidature dans cette catégorie" /></div>
+        <div className="mt-6">
+          <EmptyState
+            icon={FileText}
+            title={filter === "all" ? "Vous n'avez pas encore postulé" : "Aucune candidature dans cette catégorie"}
+            description={filter === "all" ? "Parcourez les offres et envoyez votre première candidature." : undefined}
+            action={filter === "all" ? (
+              <Button as={Link} to="/stages">Découvrir les offres</Button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => { setFilter("all"); setPage(1); }}
+                className="text-sm font-medium text-primary-700 hover:underline"
+              >
+                Afficher toutes les candidatures
+              </button>
+            )}
+          />
+        </div>
       )}
 
       {status === "success" && applications.length > 0 && (
@@ -110,7 +136,9 @@ export default function StudentApplications() {
 function FilterChip({ active, onClick, children }) {
   return (
     <button
+      type="button"
       onClick={onClick}
+      aria-pressed={active}
       className={`rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors ${
         active ? "bg-primary-700 text-white" : "bg-white text-ink-700 border border-mist-200"
       }`}

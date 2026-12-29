@@ -80,7 +80,26 @@ export default function CompanyListings() {
       )}
 
       {status === "success" && jobs.length > 0 && (
-        <div className="mt-6 overflow-hidden rounded-card border border-mist-200 bg-white shadow-soft">
+        <>
+          <div className="mt-6 flex flex-col gap-3 sm:hidden">
+            {jobs.map((job) => (
+              <article key={job.id} className="rounded-card border border-mist-200 bg-white p-4 shadow-soft">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <h3 className="font-medium text-ink-900">{job.title}</h3>
+                    <p className="mt-1 text-sm text-ink-500">{job.domain}</p>
+                  </div>
+                  <Badge tone={STATUS_TONE[job.status]}>{STATUS_LABEL[job.status]}</Badge>
+                </div>
+                <p className="mt-2 text-xs text-ink-400">Publiée le {formatDate(job.createdAt)}</p>
+                <div className="mt-3 flex flex-wrap gap-2 border-t border-mist-200 pt-3">
+                  <OfferActions job={job} onDelete={setToDelete} />
+                </div>
+              </article>
+            ))}
+          </div>
+
+          <div className="mt-6 hidden overflow-hidden rounded-card border border-mist-200 bg-white shadow-soft sm:block">
           <table className="w-full text-left text-sm">
             <thead>
               <tr className="border-b border-mist-200 text-xs uppercase tracking-wide text-ink-300">
@@ -99,30 +118,14 @@ export default function CompanyListings() {
                   <td className="hidden px-5 py-3.5 text-ink-500 md:table-cell">{formatDate(job.createdAt)}</td>
                   <td className="px-5 py-3.5"><Badge tone={STATUS_TONE[job.status]}>{STATUS_LABEL[job.status]}</Badge></td>
                   <td className="px-5 py-3.5">
-                    <div className="flex items-center justify-end gap-1">
-                      <Link to={`/stages/${job.id}`} className="flex h-8 w-8 items-center justify-center rounded-full text-ink-500 hover:bg-mist" aria-label="Voir l'offre">
-                        <Eye size={15} />
-                      </Link>
-                      <Link to={`/dashboard/entreprise/offres/${job.id}/candidats-recommandes`} className="flex h-8 w-8 items-center justify-center rounded-full text-ink-500 hover:bg-mist" aria-label="Candidats recommandés">
-                        <Sparkles size={15} />
-                      </Link>
-                      <Link to={`/dashboard/entreprise/offres/${job.id}/modifier`} className="flex h-8 w-8 items-center justify-center rounded-full text-ink-500 hover:bg-mist" aria-label="Modifier l'offre">
-                        <Pencil size={15} />
-                      </Link>
-                      <button
-                        onClick={() => setToDelete(job)}
-                        className="flex h-8 w-8 items-center justify-center rounded-full text-ink-500 hover:bg-danger-100 hover:text-danger-500"
-                        aria-label="Supprimer l'offre"
-                      >
-                        <Trash2 size={15} />
-                      </button>
-                    </div>
+                    <OfferActions job={job} onDelete={setToDelete} />
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
-        </div>
+            </div>
+          </>
       )}
 
       <Modal
@@ -142,5 +145,29 @@ export default function CompanyListings() {
 
       <Toast toast={toast} onClose={clearToast} />
     </div>
+  );
+}
+
+function OfferActions({ job, onDelete }) {
+  return (
+    <>
+      <Link to={`/stages/${job.id}`} className="flex h-8 w-8 items-center justify-center rounded-full text-ink-500 hover:bg-mist" aria-label="Voir l'offre">
+        <Eye size={15} />
+      </Link>
+      <Link to={`/dashboard/entreprise/offres/${job.id}/candidats-recommandes`} className="flex h-8 w-8 items-center justify-center rounded-full text-ink-500 hover:bg-mist" aria-label="Candidats recommandés">
+        <Sparkles size={15} />
+      </Link>
+      <Link to={`/dashboard/entreprise/offres/${job.id}/modifier`} className="flex h-8 w-8 items-center justify-center rounded-full text-ink-500 hover:bg-mist" aria-label="Modifier l'offre">
+        <Pencil size={15} />
+      </Link>
+      <button
+        type="button"
+        onClick={() => onDelete(job)}
+        className="flex h-8 w-8 items-center justify-center rounded-full text-ink-500 hover:bg-danger-100 hover:text-danger-500"
+        aria-label="Supprimer l'offre"
+      >
+        <Trash2 size={15} />
+      </button>
+    </>
   );
 }

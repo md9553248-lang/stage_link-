@@ -11,7 +11,7 @@ import {
   YAxis,
 } from "recharts";
 
-const COLORS = ["#146B47", "#D98E2B", "#5B7FA3", "#C1462F", "#8D6E63", "#7B61A8"];
+const COLORS = ["var(--color-primary-700)", "var(--color-accent-500)", "#5B7FA3", "#C1462F", "#8D6E63", "#7B61A8"];
 
 export function PeriodSelect({ value, onChange }) {
   return (
@@ -34,11 +34,11 @@ export function ApplicationTrendChart({ data = [] }) {
     <div className="h-64 w-full" role="img" aria-label="Évolution des candidatures">
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={data} margin={{ top: 8, right: 8, left: -24, bottom: 4 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="#E4EBE6" />
-          <XAxis dataKey="date" tick={{ fontSize: 10, fill: "#718078" }} tickFormatter={(date) => date.slice(5)} />
-          <YAxis allowDecimals={false} tick={{ fontSize: 10, fill: "#718078" }} />
+          <CartesianGrid strokeDasharray="3 3" stroke="var(--color-mist-200)" />
+          <XAxis dataKey="date" tick={{ fontSize: 10, fill: "var(--color-ink-500)" }} tickFormatter={(date) => date.slice(5)} />
+          <YAxis allowDecimals={false} tick={{ fontSize: 10, fill: "var(--color-ink-500)" }} />
           <Tooltip formatter={(value) => [value, "Candidatures"]} />
-          <Line type="monotone" dataKey="count" stroke="#146B47" strokeWidth={2.5} dot={false} />
+          <Line type="monotone" dataKey="count" stroke="var(--color-primary-700)" strokeWidth={2.5} dot={false} />
         </LineChart>
       </ResponsiveContainer>
     </div>

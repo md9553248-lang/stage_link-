@@ -24,7 +24,7 @@ export default function CompanyOverview() {
     setStatus("loading");
     Promise.all([
       applicationService.list({ limit: 20 }),
-      companyService.getMyProfile().catch(() => null),
+      companyService.getMyProfile(),
       dashboardService.getCompanyDashboard(period),
     ])
       .then(([appsRes, companyData, dashboardData]) => {
@@ -49,6 +49,9 @@ export default function CompanyOverview() {
   }
 
   const stats = dashboard?.stats || {};
+  const pendingReviewCount = (dashboard?.statusBreakdown || [])
+    .filter((item) => ["PENDING", "REVIEWING"].includes(item.status))
+    .reduce((total, item) => total + item.count, 0);
 
   return (
     <div className="flex flex-col gap-8">
@@ -67,6 +70,12 @@ export default function CompanyOverview() {
         >
           + Publier une offre
         </Link>
+        <Link
+          to="/dashboard/entreprise/candidatures"
+          className="inline-flex items-center gap-2 rounded-xl border border-mist-200 bg-white px-4 py-2 text-sm font-medium text-primary-700 shadow-sm transition-colors hover:border-primary-600"
+        >
+          Examiner les candidatures <ArrowRight size={15} />
+        </Link>
       </div>
 
       {/* Verification Status Callout */}
@@ -81,7 +90,7 @@ export default function CompanyOverview() {
                 Obtenez le badge officiel « Entreprise vérifiée »
               </p>
               <p className="mt-0.5 text-xs text-primary-800">
-                Faites certifier votre entreprise pour rassurer les candidats et multiplier par deux vos candidatures.
+                Faites vérifier votre entreprise pour rassurer les candidats et présenter un profil plus fiable.
               </p>
             </div>
           </div>
@@ -110,6 +119,7 @@ export default function CompanyOverview() {
         <DashboardCard label="Offres actives" value={stats.activeOffers || 0} icon={Briefcase} />
         <DashboardCard label="Candidatures reçues" value={stats.received || 0} icon={Inbox} tone="accent" />
         <DashboardCard label="Nouvelles candidatures" value={stats.newApplications || 0} icon={Inbox} tone="neutral" />
+        <DashboardCard label="À examiner" value={pendingReviewCount} icon={Clock} tone="accent" />
         <DashboardCard label="Demandes spontanées" value={stats.spontaneous || 0} icon={ClipboardCheck} />
         <DashboardCard label="Entretiens" value={stats.interviews || 0} icon={Users} tone="neutral" />
         <DashboardCard label="Candidatures acceptées" value={stats.accepted || 0} icon={ClipboardCheck} />
@@ -120,7 +130,47 @@ export default function CompanyOverview() {
         <div className="rounded-card border border-mist-200 bg-white p-6 shadow-soft"><h3 className="font-display text-base font-semibold text-ink-900">Répartition des statuts</h3><StatusBreakdownChart data={dashboard?.statusBreakdown} /></div>
       </div>
 
-      <div className="rounded-card border border-mist-200 bg-white p-6 shadow-soft"><h3 className="font-display text-base font-semibold text-ink-900">Performance des offres</h3><div className="mt-4 overflow-x-auto"><table className="w-full min-w-[520px] text-left text-sm"><thead><tr className="border-b border-mist-200 text-xs uppercase tracking-wide text-ink-300"><th className="pb-3 font-medium">Offre</th><th className="pb-3 font-medium">Statut</th><th className="pb-3 font-medium">Candidatures</th></tr></thead><tbody>{(dashboard?.offerPerformance || []).map((offer) => <tr key={offer.id} className="border-b border-mist-100 last:border-0"><td className="py-3 font-medium text-ink-900">{offer.title}</td><td className="py-3 text-ink-500">{offer.status}</td><td className="py-3 text-ink-500">{offer.applicationCount}</td></tr>)}</tbody></table></div></div>
+      <div className="rounded-card border border-mist-200 bg-white p-4 shadow-soft sm:p-6">
+        <h3 className="font-display text-base font-semibold text-ink-900">Performance des offres</h3>
+        {(dashboard?.offerPerformance || []).length === 0 ? (
+          <p className="mt-4 text-sm text-ink-400">Aucune offre à afficher.</p>
+        ) : (
+          <>
+            <div className="mt-4 grid gap-3 sm:hidden">
+              {dashboard.offerPerformance.map((offer) => (
+                <article key={offer.id} className="rounded-xl border border-mist-100 p-3">
+                  <h4 className="break-words text-sm font-medium text-ink-900">{offer.title}</h4>
+                  <div className="mt-2 flex items-center justify-between gap-3 text-xs text-ink-500">
+                    <span>{offer.status}</span>
+                    <span>{offer.applicationCount} candidature{offer.applicationCount === 1 ? "" : "s"}</span>
+                  </div>
+                </article>
+              ))}
+            </div>
+
+            <div className="mt-4 hidden overflow-x-auto sm:block">
+              <table className="w-full min-w-[520px] text-left text-sm">
+                <thead>
+                  <tr className="border-b border-mist-200 text-xs uppercase tracking-wide text-ink-300">
+                    <th className="pb-3 font-medium">Offre</th>
+                    <th className="pb-3 font-medium">Statut</th>
+                    <th className="pb-3 font-medium">Candidatures</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {dashboard.offerPerformance.map((offer) => (
+                    <tr key={offer.id} className="border-b border-mist-100 last:border-0">
+                      <td className="py-3 font-medium text-ink-900">{offer.title}</td>
+                      <td className="py-3 text-ink-500">{offer.status}</td>
+                      <td className="py-3 text-ink-500">{offer.applicationCount}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
+      </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="rounded-card border border-mist-200 bg-white p-6 shadow-soft">
@@ -159,7 +209,11 @@ export default function CompanyOverview() {
                 <tbody>
                   {applications.slice(0, 6).map((app) => (
                     <tr key={app.id} className="border-b border-mist-200 last:border-0">
-                      <td className="px-5 py-3.5 font-medium text-ink-900">{app.student?.firstName} {app.student?.lastName}</td>
+                      <td className="px-5 py-3.5 font-medium text-ink-900">
+                        <Link to={`/applications/${app.id}`} className="hover:text-primary-700 hover:underline">
+                          {app.student?.firstName} {app.student?.lastName}
+                        </Link>
+                      </td>
                       <td className="px-5 py-3.5 text-ink-500">{app.student?.program || "—"}</td>
                       <td className="px-5 py-3.5 text-ink-500">{app.internship?.title || "Offre supprimée"}</td>
                       <td className="px-5 py-3.5"><StatusBadge status={app.status} /></td>
@@ -173,7 +227,9 @@ export default function CompanyOverview() {
               {applications.slice(0, 6).map((app) => (
                 <div key={app.id} className="rounded-card border border-mist-200 bg-white p-4 shadow-soft">
                   <div className="flex items-center justify-between">
-                    <p className="font-medium text-ink-900">{app.student?.firstName} {app.student?.lastName}</p>
+                    <Link to={`/applications/${app.id}`} className="font-medium text-ink-900 hover:text-primary-700 hover:underline">
+                      {app.student?.firstName} {app.student?.lastName}
+                    </Link>
                     <StatusBadge status={app.status} />
                   </div>
                   <p className="mt-1 text-sm text-ink-500">{app.internship?.title || "Offre supprimée"}</p>

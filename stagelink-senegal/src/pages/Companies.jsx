@@ -22,10 +22,11 @@ export default function Companies() {
   };
   useEffect(fetchData, []);
 
-  const filtered = companies.filter(
-    (c) =>
-      c.name.toLowerCase().includes(query.toLowerCase()) ||
-      (c.sector || "").toLowerCase().includes(query.toLowerCase())
+  const normalizedQuery = query.trim().toLocaleLowerCase("fr");
+  const filtered = companies.filter((company) =>
+    [company.name, company.sector, company.location, company.description]
+      .filter(Boolean)
+      .some((value) => value.toLocaleLowerCase("fr").includes(normalizedQuery))
   );
 
   return (
@@ -41,10 +42,16 @@ export default function Companies() {
           <Input
             icon={Search}
             placeholder="Rechercher une entreprise ou un secteur…"
+            aria-label="Rechercher une entreprise"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
         </div>
+        {status === "success" && (
+          <p className="mt-3 text-sm text-ink-500" aria-live="polite">
+            {filtered.length} entreprise{filtered.length > 1 ? "s" : ""}
+          </p>
+        )}
       </div>
 
       {status === "loading" ? (

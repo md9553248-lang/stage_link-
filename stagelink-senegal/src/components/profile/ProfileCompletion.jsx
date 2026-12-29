@@ -19,7 +19,14 @@ export default function ProfileCompletion({ profile }) {
       <div className="flex items-center justify-between text-sm">
         <span className="font-medium text-ink-900">Profil complété à {completion}%</span>
       </div>
-      <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-mist">
+      <div
+        className="mt-2 h-2 w-full overflow-hidden rounded-full bg-mist"
+        role="progressbar"
+        aria-label="Complétion du profil"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={completion}
+      >
         <div
           className="h-full rounded-full bg-primary-600 transition-all duration-700"
           style={{ width: `${completion}%` }}

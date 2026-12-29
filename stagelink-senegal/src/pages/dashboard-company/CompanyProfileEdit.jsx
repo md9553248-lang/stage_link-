@@ -9,6 +9,7 @@ import Toast from "../../components/Toast";
 import Modal from "../../components/Modal";
 import VerificationBadge from "../../components/VerificationBadge";
 import { PageSkeleton } from "../../components/Loading";
+import ErrorState from "../../components/ErrorState";
 import { useToast } from "../../hooks/useToast";
 import { COMPANY_SIZES, SECTORS, REGIONS } from "../../data/constants";
 import * as companyService from "../../services/companyService";
@@ -24,6 +25,7 @@ export default function CompanyProfileEdit() {
   const [selectedDomainIds, setSelectedDomainIds] = useState([]);
   const [locations, setLocations] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [saving, setSaving] = useState(false);
   const [uploadingLogo, setUploadingLogo] = useState(false);
 
@@ -36,10 +38,11 @@ export default function CompanyProfileEdit() {
   const fetchProfile = async () => {
     try {
       setLoading(true);
+      setLoadError("");
       const [profileData, domainsData, locsData] = await Promise.all([
         companyService.getMyProfile(),
-        domainService.getDomains().catch(() => []),
-        companyService.getLocations().catch(() => []),
+        domainService.getDomains(),
+        companyService.getLocations(),
       ]);
 
       setCompany(profileData);
@@ -47,7 +50,7 @@ export default function CompanyProfileEdit() {
       setSelectedDomainIds((profileData.domains || []).map((d) => d.id));
       setLocations(locsData || []);
     } catch (err) {
-      showToast(formatApiError(err, "Impossible de charger le profil entreprise"), "error");
+      setLoadError(formatApiError(err, "Impossible de charger le profil entreprise"));
     } finally {
       setLoading(false);
     }
@@ -192,6 +195,16 @@ export default function CompanyProfileEdit() {
   if (loading) {
     return (
       <PageSkeleton />
+    );
+  }
+
+  if (loadError || !company) {
+    return (
+      <ErrorState
+        title="Impossible de charger le profil entreprise"
+        description={loadError || "Aucun profil entreprise n'a été retourné."}
+        onRetry={fetchProfile}
+      />
     );
   }
 

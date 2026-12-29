@@ -2,25 +2,34 @@ import { Link } from "react-router-dom";
 import { MapPin, Clock, Heart } from "lucide-react";
 import Badge from "./Badge";
 import { formatRelativeDays } from "../utils/format";
+import { assetUrl } from "../utils/apiMappers";
 
 // matchScore, when provided, must come from the real backend matching
 // engine (GET /internships/:id/match or /recommendations/internships) —
 // this component never estimates compatibility itself.
 export default function JobCard({ job, favorite = false, onToggleFavorite, matchScore = null }) {
-  const company = job.company || { name: "Entreprise", initials: "?", color: "#146B47" };
+  const company = job.company || { name: "Entreprise", initials: "?", color: "var(--color-primary-700)" };
 
   return (
     <div className="group relative flex flex-col gap-4 rounded-card border border-mist-200 bg-white p-5 shadow-soft transition-all duration-200 hover:-translate-y-0.5 hover:border-primary-100 hover:shadow-lift">
       <div className="flex items-start justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <span
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-sm font-semibold text-white"
-            style={{ backgroundColor: company.color }}
-          >
-            {company.initials}
-          </span>
-          <div>
-            <p className="text-sm font-medium text-ink-500">{company.name}</p>
+        <div className="flex min-w-0 items-center gap-3">
+          {company.logoUrl ? (
+            <img
+              src={assetUrl(company.logoUrl)}
+              alt=""
+              className="h-11 w-11 shrink-0 rounded-xl border border-mist-200 object-cover"
+            />
+          ) : (
+            <span
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-sm font-semibold text-white"
+              style={{ backgroundColor: company.color }}
+            >
+              {company.initials}
+            </span>
+          )}
+          <div className="min-w-0">
+            <p className="truncate text-sm font-medium text-ink-500">{company.name}</p>
             <h3 className="font-display text-base font-semibold leading-snug text-ink-900">
               {job.title}
             </h3>
@@ -44,10 +53,12 @@ export default function JobCard({ job, favorite = false, onToggleFavorite, match
         <span className="flex items-center gap-1.5">
           <Clock size={14} /> {job.duration}
         </span>
+        {job.workMode && <span>{job.workMode}</span>}
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
         <Badge tone="primary">{job.domain}</Badge>
+        {job.type && <Badge tone="neutral">{job.type}</Badge>}
         {job.isNew && <Badge tone="accent">Nouveau</Badge>}
         {job.isPopular && <Badge tone="neutral">Populaire</Badge>}
         {matchScore != null && (

@@ -288,7 +288,16 @@ export default function ApplicationDetail() {
                   Voir le profil
                 </Button>
                 {application.cvUrl && (
-                  <Button variant="secondary" size="sm" icon={Download} onClick={() => openProtectedFile(`/applications/${application.id}/cv`)}>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    icon={Download}
+                    onClick={() =>
+                      openProtectedFile(`/applications/${application.id}/cv`, {
+                        onError: (err) => showToast(formatApiError(err, "Impossible d'ouvrir le CV du candidat."), "error"),
+                      })
+                    }
+                  >
                     Voir le CV
                   </Button>
                 )}

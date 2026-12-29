@@ -1,5 +1,8 @@
 import { PageSkeleton } from "../../components/Loading";
 import Toast from "../../components/Toast";
+import Button from "../../components/Button";
+import { Link } from "react-router-dom";
+import { FileUser } from "lucide-react";
 import { useToast } from "../../hooks/useToast";
 import { useAuth } from "../../context/AuthContext";
 import ProfileHeader from "../../components/profile/ProfileHeader";
@@ -29,11 +32,16 @@ export default function StudentProfile() {
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-6">
-      <div>
-        <h2 className="font-display text-xl font-semibold text-ink-900">Mon profil</h2>
-        <p className="mt-1 text-sm text-ink-500">
-          Un profil complet augmente vos chances d'être repéré par les entreprises.
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="font-display text-xl font-semibold text-ink-900">Mon profil</h2>
+          <p className="mt-1 text-sm text-ink-500">
+            Un profil complet augmente vos chances d'être repéré par les entreprises.
+          </p>
+        </div>
+        <Button as={Link} to="/dashboard/etudiant/cv" variant="secondary" size="sm" icon={FileUser}>
+          {profile.cvUrl ? "Mettre à jour mon CV" : "Créer mon CV"}
+        </Button>
       </div>
 
       <ProfileHeader studentId={profile.id} profile={profile} canEdit showShare onChanged={onChanged} onError={onError} />
