@@ -1,9 +1,12 @@
 const crypto = require("crypto");
+const validator = require("validator");
+const { sendMail } = require("../services/mailService");
+const env = require("../config/env");
 const asyncHandler = require("../utils/asyncHandler");
 const sendSuccess = require("../utils/sendSuccess");
 const ApiError = require("../utils/ApiError");
-const { CompanyMember, CompanyInvitation, CompanyProfile, User, Notification } = require("../models");
-const { COMPANY_ROLES, INVITATION_STATUSES, NOTIFICATION_TYPES } = require("../utils/constants");
+const { CompanyMember, CompanyInvitation, CompanyProfile, User, Notification, Internship, Application } = require("../models");
+const { ROLES, COMPANY_ROLES, INVITATION_STATUSES, NOTIFICATION_TYPES } = require("../utils/constants");
 
 async function resolveUserCompany(req) {
   if (req.company) return req.company;
@@ -40,7 +43,12 @@ const inviteMember = asyncHandler(async (req, res) => {
     throw ApiError.badRequest("L'adresse email est requise");
   }
 
-  const normalizedEmail = email.trim().toLowerCase();
+  if (![COMPANY_ROLES.ADMIN, COMPANY_ROLES.RECRUITER, COMPANY_ROLES.MEMBER].includes(role)) {
+    throw ApiError.badRequest("Rôle d'invitation invalide");
+  }
+
+  // Même normalisation qu'à l'inscription, sinon certaines adresses Gmail ne correspondent jamais.
+  const normalizedEmail = validator.normalizeEmail(email.trim()) || email.trim().toLowerCase();
 
   // Check if email already belongs to an active member
   const existingUser = await User.findOne({ where: { email: normalizedEmail } });
@@ -84,10 +92,16 @@ const inviteMember = asyncHandler(async (req, res) => {
     });
   }
 
+  const emailSent = await sendMail({
+    to: normalizedEmail,
+    subject: `StageLink : rejoignez l'équipe de ${company.name}`,
+    text: `Vous êtes invité(e) à rejoindre l'équipe de ${company.name}.\n\n1. Créez un compte entreprise avec l'adresse ${normalizedEmail} (${env.clientUrl}/inscription/entreprise), ou connectez-vous.\n2. Ouvrez ce lien (valable 7 jours) :\n${env.clientUrl}/invitation/${token}`,
+  });
+
   return sendSuccess(res, {
     statusCode: 201,
-    message: "Invitation envoyée avec succès",
-    data: invitation,
+    message: "Invitation créée",
+    data: { ...invitation.toJSON(), emailSent },
   });
 });
 
@@ -139,6 +153,19 @@ const acceptInvitation = asyncHandler(async (req, res) => {
   }
 
   // Create or reactivate membership
+  if (req.user.role !== ROLES.COMPANY) {
+    throw ApiError.forbidden("Créez un compte entreprise avec cette adresse email pour accepter l'invitation");
+  }
+  const own = await CompanyProfile.findOne({ where: { userId: req.user.id } });
+  if (own && own.id !== invitation.companyId) {
+    const activity =
+      (await Internship.count({ where: { companyId: own.id } })) +
+      (await Application.count({ where: { companyId: own.id } }));
+    if (activity > 0) {
+      throw ApiError.conflict("Ce compte gère déjà sa propre entreprise. Utilisez une autre adresse email.");
+    }
+  }
+
   const [member, created] = await CompanyMember.findOrCreate({
     where: { companyId: invitation.companyId, userId: req.user.id },
     defaults: {
@@ -203,6 +230,10 @@ const removeMember = asyncHandler(async (req, res) => {
   });
 
   if (!member) throw ApiError.notFound("Membre introuvable");
+
+  if (member.role === COMPANY_ROLES.OWNER && req.companyRole !== COMPANY_ROLES.OWNER && req.user.role !== ROLES.ADMIN) {
+    throw ApiError.forbidden("Seul un propriétaire peut retirer un propriétaire");
+  }
 
   // Prevent removing the last owner
   if (member.role === COMPANY_ROLES.OWNER) {

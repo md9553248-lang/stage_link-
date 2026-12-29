@@ -5,7 +5,7 @@ import EmptyState from "../../components/EmptyState";
 import ErrorState from "../../components/ErrorState";
 import MatchScore from "../../components/MatchScore";
 import Button from "../../components/Button";
-import { Spinner } from "../../components/Loading";
+import { PageSkeleton } from "../../components/Loading";
 import * as internshipService from "../../services/internshipService";
 
 export default function CompanyMatchingCandidates() {
@@ -38,7 +38,7 @@ export default function CompanyMatchingCandidates() {
         {internship ? `Pour l'offre "${internship.title}"` : "Chargement…"}
       </p>
 
-      {status === "loading" && <div className="mt-10 flex justify-center"><Spinner size={26} /></div>}
+      {status === "loading" && <PageSkeleton />}
 
       {status === "error" && (
         <div className="mt-6"><ErrorState title="Impossible de charger les candidats" onRetry={fetchData} /></div>

@@ -7,7 +7,7 @@
   --color-ink-500: #5b6b63;
   --color-ink-300: #9aa89f;
 
-  --color-paper: #fbfbf8;
+  --color-paper: #f8faf9;
   --color-mist: #f0f3ef;
   --color-mist-200: #e7ece6;
 
@@ -85,6 +85,28 @@
   @media (min-width: 768px) {
     .container-page { padding-inline: 2rem; }
   }
+}
+
+/* Apparition au défilement. « translate: none » à la fin pour ne pas gêner les éléments fixes. */
+.reveal {
+  opacity: 0;
+  translate: 0 1.5rem;
+  transition: opacity 0.5s ease, translate 0.5s ease;
+}
+
+.reveal-visible {
+  opacity: 1;
+  translate: none;
+}
+
+/* Fondu entre deux pages (opacité seule). */
+.page-fade {
+  animation: pageFade 0.2s ease;
+}
+
+@keyframes pageFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 @keyframes fadeIn {

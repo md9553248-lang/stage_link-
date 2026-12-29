@@ -1,51 +1,193 @@
-# StageLink Sénégal — Projet complet (Frontend + Backend)
+# StageLink Sénégal
 
-```
-stagelink-senegal-full/
-├── stagelink-senegal/   ← Frontend React/Vite (port 5173)
-└── backend/               ← Backend Node.js/Express + API (port 5000)
-```
+Plateforme web qui met en relation les **étudiants** sénégalais et les **entreprises** qui proposent des stages.
 
-Deux projets Node.js indépendants, à lancer en même temps dans deux
-terminaux séparés.
+## Sommaire
 
-## Démarrage rapide
+- [Fonctionnalités](#fonctionnalités)
+- [Technologies](#technologies)
+- [Installation](#installation)
+- [Configuration](#configuration)
+- [Structure du projet](#structure-du-projet)
+- [Commandes](#commandes)
+- [Dépannage](#dépannage)
+- [Limites connues et suite](#limites-connues-et-suite)
 
-### Backend
+## Fonctionnalités
+
+**Étudiants**
+- Profil complet : formations, expériences, projets, compétences, CV et photo
+- Recherche d'offres avec filtres, favoris et recommandations
+- Candidatures, demandes spontanées et réponse aux propositions d'entretien
+- Générateur de CV en PDF, avec trois modèles
+- Messagerie avec les entreprises, rattachée à chaque candidature
+
+**Entreprises**
+- Publication et gestion des offres
+- Suivi des candidatures et proposition d'entretiens
+- Équipe avec rôles (propriétaire, administrateur, recruteur, membre en consultation)
+- Sites, profil public et demande de vérification
+
+**Administration**
+- Gestion des utilisateurs et des offres
+- Vérification des entreprises à partir de leurs documents
+- Statistiques
+
+**Comptes et sécurité**
+- Confirmation de l'adresse e-mail et mot de passe oublié
+- Limitation des tentatives de connexion
+- CV et documents accessibles uniquement aux personnes autorisées
+
+## Technologies
+
+| Partie | Outils |
+|---|---|
+| Frontend | React 19, Vite, Tailwind CSS, React Router, Axios, Recharts |
+| Backend | Node.js, Express 5, Sequelize, JWT, Nodemailer |
+| Base de données | MySQL ou MariaDB (le code prévoit aussi PostgreSQL) |
+
+## Installation
+
+### Prérequis
+
+- Node.js 20.19 ou plus récent (ou 22.12 et plus)
+- MySQL ou MariaDB en cours d'exécution
+
+### 1. Créer la base de données
+
+Créez une base MySQL vide (par exemple `stagelink_senegal`) et un utilisateur qui y a accès, puis reportez ces informations dans `backend/.env`.
+
+### 2. Lancer le backend
+
 ```bash
 cd backend
 npm install
-cp .env.example .env
-npm run db:migrate
+cp .env.example .env      # puis modifier .env (voir Configuration)
+npm run db:migrate        # crée les tables
+node src/seeders/domainSeeder.js   # ajoute les domaines et compétences
 npm run dev
 ```
 
-### Frontend
+L'API répond sur `http://localhost:5000/api/v1`.
+
+### 3. Lancer le frontend
+
+Dans un second terminal :
+
 ```bash
 cd stagelink-senegal
 npm install
 npm run dev
 ```
 
-Ouvre `http://localhost:5173`.
+Ouvrez `http://localhost:5173`.
 
-## Nouveauté : Proposition d'entretien (complément Phase 9)
+### 4. Créer le compte administrateur
 
-En plus des candidatures/demandes spontanées déjà livrées :
+Depuis le dossier `backend`.
 
-- L'entreprise peut désormais **proposer un entretien** (date, heure,
-  mode : présentiel/visio/téléphone, lieu ou lien, message) depuis la
-  page de détail d'une candidature
-- L'étudiant reçoit une notification et peut **accepter ou refuser**
-  ce créneau directement depuis `/applications/:id`
-- Action explicite "Marquer comme consultée" disponible côté entreprise
-- Le logo de l'entreprise s'affiche désormais sur la page de détail
-  quand il est renseigné
+PowerShell (Windows) :
 
-Voir `backend/README.md` section routes `/applications` pour le détail.
+```powershell
+$env:ADMIN_EMAIL="admin@exemple.sn"
+$env:ADMIN_PASSWORD="un-mot-de-passe-solide"
+npm run admin:create
+```
 
-## Documentation détaillée
+Linux ou macOS :
 
-- `stagelink-senegal/README.md`
-- `backend/README.md`
-- `backend/StageLink.postman_collection.json`
+```bash
+ADMIN_EMAIL=admin@exemple.sn ADMIN_PASSWORD='un-mot-de-passe-solide' npm run admin:create
+```
+
+## Configuration
+
+### Backend : `backend/.env`
+
+| Variable | Rôle | Valeur en local |
+|---|---|---|
+| `NODE_ENV` | Environnement | `development` |
+| `PORT` | Port de l'API | `5000` |
+| `CLIENT_URL` | Adresse du frontend (CORS et liens des e-mails) | `http://localhost:5173` |
+| `DB_DIALECT` | Type de base | `mysql` |
+| `DB_HOST`, `DB_PORT` | Serveur de base | `localhost`, `3306` |
+| `DB_NAME`, `DB_USER`, `DB_PASSWORD` | Accès à la base | ceux de l'étape 1 |
+| `JWT_SECRET` | **Obligatoire.** Longue valeur aléatoire | à générer |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` | Envoi des e-mails | vide en développement |
+| `MAIL_FROM` | Expéditeur des e-mails | |
+
+> Le fichier `.env.example` est réglé sur PostgreSQL : pour MySQL, changez `DB_DIALECT` et `DB_PORT`.
+
+Pour générer `JWT_SECRET` :
+
+```bash
+node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+```
+
+**E-mails en développement :** si `SMTP_HOST` est vide et `NODE_ENV=development`, les e-mails et leurs liens s'affichent dans le terminal du backend.
+
+Ne publiez jamais le fichier `.env`.
+
+### Frontend : `stagelink-senegal/.env` (facultatif)
+
+```
+VITE_API_URL=http://localhost:5000/api/v1
+```
+
+## Structure du projet
+
+```
+.
+├── backend/
+│   ├── src/
+│   │   ├── config/        réglages et connexion à la base
+│   │   ├── controllers/   traitement des requêtes
+│   │   ├── middlewares/   authentification, rôles, limites
+│   │   ├── models/        tables Sequelize
+│   │   ├── routes/        adresses de l'API
+│   │   ├── services/      logique métier
+│   │   ├── seeders/       données de départ
+│   │   └── utils/         outils communs
+│   └── uploads/           fichiers envoyés (à sauvegarder)
+└── stagelink-senegal/
+    └── src/
+        ├── components/    éléments réutilisables
+        ├── layouts/       gabarits des espaces
+        ├── pages/         écrans
+        └── services/      appels à l'API
+```
+
+## Commandes
+
+| Dossier | Commande | Effet |
+|---|---|---|
+| `backend` | `npm run dev` | Serveur avec rechargement automatique |
+| `backend` | `npm start` | Serveur simple |
+| `backend` | `npm run db:migrate` | Crée les tables et colonnes manquantes |
+| `backend` | `npm run admin:create` | Crée un administrateur |
+| `stagelink-senegal` | `npm run dev` | Frontend en développement |
+| `stagelink-senegal` | `npm run build` | Version de production dans `dist/` |
+| `stagelink-senegal` | `npm run lint` | Analyse du code |
+
+## Dépannage
+
+| Problème | Solution |
+|---|---|
+| `JWT_SECRET manquant` au démarrage | Renseignez `JWT_SECRET` dans `backend/.env` |
+| Connexion à la base refusée | Vérifiez que MySQL tourne et les variables `DB_*` |
+| Le frontend n'atteint pas l'API | Vérifiez que le backend tourne et la valeur de `CLIENT_URL` |
+| « Trop de tentatives » | Attendez 15 minutes |
+| Colonne inconnue après une mise à jour | Lancez `npm run db:migrate` |
+
+## Limites connues et suite
+
+- La confirmation de l'adresse e-mail n'est pas obligatoire.
+- `db:migrate` ne gère ni les changements de type ni les suppressions de colonnes.
+- `npm audit` signale des dépendances à mettre à jour.
+
+Prochaines étapes : e-mails de suivi des candidatures, amélioration de l'affichage mobile, puis mise en ligne.
+
+## Documentation complémentaire
+
+- `backend/README.md` : détail des routes (ne couvre pas encore les derniers changements)
+- `backend/StageLink.postman_collection.json` : requêtes prêtes pour Postman

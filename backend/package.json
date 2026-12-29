@@ -9,6 +9,8 @@
     "dev": "nodemon src/server.js",
     "db:migrate": "node src/utils/syncDatabase.js",
     "admin:create": "node src/scripts/create-admin.js",
+    "test:cv": "node src/test-cv.js",
+    "test:messaging": "node src/test-messaging.js",
     "test:phase13": "node src/test-phase13-lot1.js && node src/test-phase13-lot2.js && node src/test-phase13-lot3.js && node src/test-phase13-lot4.js"
   },
   "keywords": [
@@ -23,6 +25,7 @@
     "bcryptjs": "^3.0.3",
     "compression": "^1.8.1",
     "cors": "^2.8.6",
+    "dejavu-fonts-ttf": "^2.37.3",
     "dotenv": "^17.4.2",
     "express": "^5.2.1",
     "express-rate-limit": "^8.6.2",
@@ -32,9 +35,12 @@
     "morgan": "^1.11.0",
     "multer": "^2.2.0",
     "mysql2": "^3.23.3",
+    "nodemailer": "^10.6.6",
+    "pdfkit": "^0.21.0",
     "pg": "^8.23.0",
     "pg-hstore": "^2.3.4",
-    "sequelize": "^6.37.8"
+    "sequelize": "^6.37.8",
+    "validator": "^13.15.35"
   },
   "devDependencies": {
     "nodemon": "^3.1.14"

@@ -3,12 +3,6 @@ import { ArrowRight, Rocket } from "lucide-react";
 import Button from "../Button";
 import HeroIllustration from "./HeroIllustration";
 
-const STATS = [
-  { value: "2 500+", label: "étudiants" },
-  { value: "350+", label: "entreprises" },
-  { value: "1 200+", label: "stages" },
-];
-
 export default function Hero() {
   return (
     <section className="relative overflow-hidden">
@@ -25,28 +19,17 @@ export default function Hero() {
           </h1>
 
           <p className="mt-6 max-w-md text-base leading-relaxed text-ink-500 sm:text-lg">
-            StageLink connecte les étudiants sénégalais aux entreprises à la
-            recherche de nouveaux talents — pour trouver un stage, simplement.
+            StageLink connecte les étudiants sénégalais aux entreprises à la recherche de nouveaux talents —
+            pour trouver un stage, simplement.
           </p>
 
           <div className="mt-9 flex flex-col gap-3 sm:flex-row">
             <Button as={Link} to="/stages" size="lg" icon={ArrowRight} iconPosition="right">
               Trouver un stage
             </Button>
-            <Button as={Link} to="/inscription" variant="secondary" size="lg">
+            <Button as={Link} to="/inscription/entreprise" variant="secondary" size="lg">
               Publier une offre
             </Button>
-          </div>
-
-          <div className="mt-11 flex gap-8 border-t border-mist-200 pt-7">
-            {STATS.map((stat) => (
-              <div key={stat.label}>
-                <p className="font-display text-2xl font-semibold text-ink-900 sm:text-3xl">
-                  {stat.value}
-                </p>
-                <p className="text-sm text-ink-500">{stat.label}</p>
-              </div>
-            ))}
           </div>
         </div>
 

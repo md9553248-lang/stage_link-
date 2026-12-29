@@ -3,6 +3,7 @@ const { getSpecialization } = require("../controllers/domainController");
 const { uuidParam } = require("../utils/validators/commonValidators");
 const validateRequest = require("../middlewares/validateRequest");
 
+router.get("/stats", require("../controllers/statsController").getPublicStats);
 router.use("/auth", require("./authRoutes"));
 router.use("/students", require("./studentRoutes"));
 router.use("/companies", require("./companyRoutes"));
@@ -10,6 +11,8 @@ router.use("/company", require("./companySpaceRoutes"));
 router.use("/internships", require("./internshipRoutes"));
 router.use("/applications", require("./applicationRoutes"));
 router.use("/favorites", require("./favoriteRoutes"));
+router.use("/cv", require("./cvRoutes"));
+router.use("/messages", require("./messageRoutes"));
 router.use("/notifications", require("./notificationRoutes"));
 router.use("/recommendations", require("./recommendationRoutes"));
 router.use("/dashboard", require("./dashboardRoutes"));

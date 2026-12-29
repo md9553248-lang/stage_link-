@@ -1,3 +1,4 @@
+import Reveal from "../components/Reveal";
 import { Link } from "react-router-dom";
 import {
   UserRoundPlus, SearchCheck, SendHorizonal, Trophy,
@@ -32,19 +33,23 @@ export default function HowItWorksPage() {
         </p>
       </div>
 
-      <TimelineBlock
-        icon={GraduationCap}
-        title="Pour les étudiants"
-        steps={STUDENT_STEPS}
-        cta={{ to: "/inscription", label: "Créer mon profil" }}
-      />
-      <TimelineBlock
-        icon={Building2}
-        title="Pour les entreprises"
-        steps={COMPANY_STEPS}
-        cta={{ to: "/inscription", label: "Publier une offre" }}
-        accent
-      />
+      <Reveal>
+        <TimelineBlock
+          icon={GraduationCap}
+          title="Pour les étudiants"
+          steps={STUDENT_STEPS}
+          cta={{ to: "/inscription", label: "Créer mon profil" }}
+        />
+      </Reveal>
+      <Reveal>
+        <TimelineBlock
+          icon={Building2}
+          title="Pour les entreprises"
+          steps={COMPANY_STEPS}
+          cta={{ to: "/inscription/entreprise", label: "Publier une offre" }}
+          accent
+        />
+      </Reveal>
     </div>
   );
 }

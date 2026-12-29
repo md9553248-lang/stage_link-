@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
-  ChevronLeft, MapPin, Clock, Mail, User, ExternalLink, Download, Check, X, Undo2,
+  ChevronLeft, MapPin, Clock, Mail, User, Download, Check, X, Undo2,
   Eye, CalendarClock, CalendarCheck, CalendarX, Video, Phone, Building2,
-} from "lucide-react";
+  MessageSquare } from "lucide-react";
 import Badge from "../components/Badge";
 import StatusBadge from "../components/StatusBadge";
 import Button from "../components/Button";
@@ -13,10 +13,11 @@ import ApplicationTimeline from "../components/ApplicationTimeline";
 import EmptyState from "../components/EmptyState";
 import ErrorState from "../components/ErrorState";
 import Toast from "../components/Toast";
-import { Spinner } from "../components/Loading";
+import { PageSkeleton } from "../components/Loading";
 import { Field, Input, Select } from "../components/Input";
 import { formatDate } from "../utils/format";
 import { assetUrl } from "../utils/apiMappers";
+import { openProtectedFile } from "../utils/protectedFile";
 import { APPLICATION_TYPE_LABELS, REJECTION_REASONS, INTERVIEW_MODE_LABELS } from "../data/constants";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../hooks/useToast";
@@ -111,9 +112,7 @@ export default function ApplicationDetail() {
 
   if (status === "loading") {
     return (
-      <div className="container-page flex min-h-[50vh] items-center justify-center py-16">
-        <Spinner size={28} />
-      </div>
+      <PageSkeleton />
     );
   }
 
@@ -147,6 +146,11 @@ export default function ApplicationDetail() {
 
   return (
     <div className="container-page py-8 sm:py-12">
+      {["STUDENT", "COMPANY"].includes(user?.role) && (
+        <Button as={Link} to={`/messages/${application.id}`} variant="secondary" size="sm" icon={MessageSquare} className="float-right">
+          {application.status === "WITHDRAWN" ? "Voir les messages" : "Envoyer un message"}
+        </Button>
+      )}
       <Link to={backTo} className="mb-6 inline-flex items-center gap-1.5 text-sm font-medium text-ink-500 hover:text-primary-700">
         <ChevronLeft size={15} /> Retour
       </Link>
@@ -284,7 +288,7 @@ export default function ApplicationDetail() {
                   Voir le profil
                 </Button>
                 {application.cvUrl && (
-                  <Button as="a" href={assetUrl(application.cvUrl)} target="_blank" rel="noreferrer" variant="secondary" size="sm" icon={Download}>
+                  <Button variant="secondary" size="sm" icon={Download} onClick={() => openProtectedFile(`/applications/${application.id}/cv`)}>
                     Voir le CV
                   </Button>
                 )}
@@ -323,16 +327,6 @@ export default function ApplicationDetail() {
           {application.status === "ACCEPTED" && (
             <div className="rounded-card border border-primary-100 bg-primary-50 p-5 text-center">
               <p className="text-sm font-medium text-primary-700">🎉 Candidature acceptée</p>
-              <Button
-                as={Link}
-                to={isCompanyView ? "/dashboard/entreprise/messages" : "/dashboard/etudiant/messages"}
-                variant="secondary"
-                size="sm"
-                icon={ExternalLink}
-                className="mt-3"
-              >
-                {isCompanyView ? "Contacter l'étudiant" : "Contacter l'entreprise"}
-              </Button>
             </div>
           )}
         </aside>

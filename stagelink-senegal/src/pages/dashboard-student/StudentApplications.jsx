@@ -6,7 +6,7 @@ import Badge from "../../components/Badge";
 import EmptyState from "../../components/EmptyState";
 import ErrorState from "../../components/ErrorState";
 import Pagination from "../../components/Pagination";
-import { Spinner } from "../../components/Loading";
+import { PageSkeleton } from "../../components/Loading";
 import { formatDate } from "../../utils/format";
 import { APPLICATION_STATUSES, APPLICATION_TYPE_LABELS } from "../../data/constants";
 import * as applicationService from "../../services/applicationService";
@@ -47,7 +47,7 @@ export default function StudentApplications() {
       </div>
 
       {status === "loading" && (
-        <div className="mt-10 flex justify-center"><Spinner size={26} /></div>
+        <PageSkeleton />
       )}
 
       {status === "error" && (

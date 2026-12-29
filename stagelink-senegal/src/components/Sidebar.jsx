@@ -48,6 +48,11 @@ export default function Sidebar({ items, roleLabel, open, onClose }) {
             >
               <item.icon size={18} />
               {item.label}
+              {item.badge > 0 && (
+                <span className="ml-auto rounded-full bg-primary-700 px-2 text-xs font-semibold text-white">
+                  {item.badge > 99 ? "99+" : item.badge}
+                </span>
+              )}
             </NavLink>
           ))}
         </nav>

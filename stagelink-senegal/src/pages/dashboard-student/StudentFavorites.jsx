@@ -4,7 +4,7 @@ import { Heart } from "lucide-react";
 import JobCard from "../../components/JobCard";
 import EmptyState from "../../components/EmptyState";
 import ErrorState from "../../components/ErrorState";
-import { Spinner } from "../../components/Loading";
+import { PageSkeleton } from "../../components/Loading";
 import Button from "../../components/Button";
 import { normalizeInternship } from "../../utils/apiMappers";
 import { useFavorites } from "../../hooks/useFavorites";
@@ -36,9 +36,7 @@ export default function StudentFavorites() {
 
   if (status === "loading") {
     return (
-      <div className="flex min-h-[40vh] items-center justify-center">
-        <Spinner size={26} />
-      </div>
+      <PageSkeleton />
     );
   }
 

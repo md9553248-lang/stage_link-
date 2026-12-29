@@ -31,7 +31,7 @@ export default function Button({
   return (
     <Component
       className={`inline-flex items-center justify-center rounded-full font-medium
-        transition-colors duration-150 disabled:opacity-50 disabled:cursor-not-allowed
+        transition duration-150 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed
         ${VARIANTS[variant]} ${SIZES[size]} ${fullWidth ? "w-full" : ""} ${className}`}
       disabled={loading || props.disabled}
       {...props}

@@ -7,7 +7,7 @@ import JobCard from "../../components/JobCard";
 import EmptyState from "../../components/EmptyState";
 import ErrorState from "../../components/ErrorState";
 import Button from "../../components/Button";
-import { Spinner } from "../../components/Loading";
+import { Spinner, PageSkeleton } from "../../components/Loading";
 import { ApplicationTrendChart, PeriodSelect, StatusBreakdownChart } from "../../components/DashboardCharts";
 import { formatDate } from "../../utils/format";
 import { normalizeInternship } from "../../utils/apiMappers";
@@ -55,9 +55,7 @@ export default function StudentOverview() {
 
   if (status === "loading") {
     return (
-      <div className="flex min-h-[40vh] items-center justify-center">
-        <Spinner size={26} />
-      </div>
+      <PageSkeleton />
     );
   }
 

@@ -56,7 +56,7 @@ export const SORT_OPTIONS = [
 // Keys match the backend's APPLICATION_STATUSES enum exactly (see
 // backend/src/utils/constants.js) so API responses can be used directly.
 export const APPLICATION_STATUSES = {
-  PENDING: { label: "Envoyée", tone: "neutral", dot: "#9AA89F" },
+  PENDING: { label: "Envoyée", tone: "accent", dot: "#D98E2B" },
   REVIEWING: { label: "En cours d'examen", tone: "accent", dot: "#D98E2B" },
   INTERVIEW: { label: "Entretien", tone: "accent", dot: "#1F9463" },
   ACCEPTED: { label: "Acceptée", tone: "success", dot: "#146B47" },

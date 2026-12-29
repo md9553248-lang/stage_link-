@@ -4,7 +4,7 @@ import { Send } from "lucide-react";
 import { Field, Input, Select } from "../../components/Input";
 import Button from "../../components/Button";
 import Toast from "../../components/Toast";
-import { Spinner } from "../../components/Loading";
+import { PageSkeleton } from "../../components/Loading";
 import { useToast } from "../../hooks/useToast";
 import { DOMAINS, REGIONS, JOB_TYPES, DURATIONS, WORK_MODES, STUDY_LEVELS } from "../../data/constants";
 import DomainSpecializationPicker from "../../components/DomainSpecializationPicker";
@@ -95,9 +95,7 @@ export default function PostJob() {
 
   if (loading) {
     return (
-      <div className="flex min-h-[40vh] items-center justify-center">
-        <Spinner size={26} />
-      </div>
+      <PageSkeleton />
     );
   }
 

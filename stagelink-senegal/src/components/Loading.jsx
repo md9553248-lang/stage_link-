@@ -17,6 +17,25 @@ export function JobCardSkeleton() {
   );
 }
 
+// Blocs gris qui imitent la page pendant son chargement.
+export function PageSkeleton() {
+  return (
+    <div className="w-full animate-pulse py-6" role="status" aria-label="Chargement">
+      <div className="h-6 w-48 rounded bg-mist-200" />
+      <div className="mt-3 h-4 w-72 max-w-full rounded bg-mist-200" />
+      <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {[1, 2, 3].map((i) => (
+          <div key={i} className="h-32 rounded-card border border-mist-200 bg-white p-5">
+            <div className="h-4 w-2/3 rounded bg-mist-200" />
+            <div className="mt-4 h-3 w-full rounded bg-mist" />
+            <div className="mt-2 h-3 w-4/5 rounded bg-mist" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function Spinner({ size = 20 }) {
   return (
     <div

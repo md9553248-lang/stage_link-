@@ -10,6 +10,7 @@ const ICONS = {
   APPLICATION_ACCEPTED: CheckCircle2,
   APPLICATION_REJECTED: XCircle,
   NEW_APPLICATION: Inbox,
+  NEW_MESSAGE: Inbox,
 };
 
 function relativeTime(dateStr) {

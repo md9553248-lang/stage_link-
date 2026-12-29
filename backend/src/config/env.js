@@ -24,8 +24,16 @@ const env = {
   },
 
   jwt: {
-    secret: required("JWT_SECRET", "insecure_default_secret_change_me"),
+    secret: required("JWT_SECRET"),
     expiresIn: required("JWT_EXPIRES_IN", "7d"),
+  },
+
+  smtp: {
+    host: required("SMTP_HOST", ""),
+    port: parseInt(required("SMTP_PORT", "587"), 10),
+    user: required("SMTP_USER", ""),
+    password: required("SMTP_PASSWORD", ""),
+    from: required("MAIL_FROM", "StageLink Sénégal <no-reply@stagelink.local>"),
   },
 
   bcryptSaltRounds: parseInt(required("BCRYPT_SALT_ROUNDS", "10"), 10),
@@ -37,5 +45,10 @@ const env = {
 
   isProduction: required("NODE_ENV", "development") === "production",
 };
+
+const PLACEHOLDER = "change_this_to_a_long_random_secret";
+if (!env.jwt.secret || (env.isProduction && env.jwt.secret === PLACEHOLDER)) {
+  throw new Error("JWT_SECRET manquant ou par défaut : définissez une longue valeur aléatoire dans backend/.env");
+}
 
 module.exports = env;

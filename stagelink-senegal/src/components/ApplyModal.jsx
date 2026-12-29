@@ -1,10 +1,12 @@
 import { useState } from "react";
-import { X, UploadCloud, FileCheck2 } from "lucide-react";
+import { Link } from "react-router-dom";
+import { X } from "lucide-react";
+import { useAuth } from "../context/AuthContext";
 import Button from "./Button";
 import { Field } from "./Input";
 
 export default function ApplyModal({ open, onClose, onSubmit, jobTitle, companyName, loading }) {
-  const [cvFile, setCvFile] = useState(null);
+  const { profile } = useAuth();
   const [coverLetter, setCoverLetter] = useState("");
   const [message, setMessage] = useState("");
 
@@ -12,7 +14,7 @@ export default function ApplyModal({ open, onClose, onSubmit, jobTitle, companyN
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    onSubmit({ cvFile, coverLetter, message });
+    onSubmit({ coverLetter, message });
   };
 
   return (
@@ -39,34 +41,12 @@ export default function ApplyModal({ open, onClose, onSubmit, jobTitle, companyN
         </div>
 
         <div className="mt-6 flex flex-col gap-5">
-          <Field label="CV" htmlFor="cv-upload" hint="PDF, DOC — 5 Mo maximum">
-            <label
-              htmlFor="cv-upload"
-              className="flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed border-mist-200 bg-mist/40 px-4 py-6 text-center transition-colors hover:border-primary-600"
-            >
-              {cvFile ? (
-                <>
-                  <FileCheck2 size={22} className="text-primary-600" />
-                  <span className="text-sm font-medium text-ink-900">{cvFile.name}</span>
-                  <span className="text-xs text-ink-500">Cliquez pour changer de fichier</span>
-                </>
-              ) : (
-                <>
-                  <UploadCloud size={22} className="text-ink-300" />
-                  <span className="text-sm font-medium text-ink-900">Cliquez pour importer votre CV</span>
-                  <span className="text-xs text-ink-500">ou glissez-déposez le fichier ici</span>
-                </>
-              )}
-              <input
-                id="cv-upload"
-                type="file"
-                accept=".pdf,.doc,.docx"
-                required
-                className="sr-only"
-                onChange={(e) => setCvFile(e.target.files?.[0] || null)}
-              />
-            </label>
-          </Field>
+          <p className="rounded-xl border border-mist-200 bg-mist/40 px-4 py-3 text-sm text-ink-700">
+            {profile?.cvUrl ? `CV joint : ${profile.cvFileName || "CV de votre profil"}. ` : "Aucun CV ne sera joint. "}
+            <Link to="/dashboard/etudiant/profil" className="font-medium text-primary-700 hover:underline">
+              {profile?.cvUrl ? "Le remplacer" : "Ajouter un CV à mon profil"}
+            </Link>
+          </p>
 
           <Field label="Lettre de motivation" htmlFor="cover-letter" hint="Facultatif">
             <textarea
