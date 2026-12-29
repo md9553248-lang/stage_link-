@@ -9,7 +9,7 @@ import Button from "../../components/Button";
 import Toast from "../../components/Toast";
 import Modal from "../../components/Modal";
 import VerificationBadge from "../../components/VerificationBadge";
-import { Spinner } from "../../components/Loading";
+import { PageSkeleton } from "../../components/Loading";
 import { useToast } from "../../hooks/useToast";
 import { COMPANY_SIZES, SECTORS, REGIONS } from "../../data/constants";
 import * as companyService from "../../services/companyService";
@@ -192,9 +192,7 @@ export default function CompanyProfileEdit() {
 
   if (loading) {
     return (
-      <div className="flex min-h-[40vh] items-center justify-center">
-        <Spinner size={28} />
-      </div>
+      <PageSkeleton />
     );
   }
 

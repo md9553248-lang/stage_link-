@@ -3,7 +3,7 @@ const path = require("path");
 const asyncHandler = require("../utils/asyncHandler");
 const sendSuccess = require("../utils/sendSuccess");
 const ApiError = require("../utils/ApiError");
-const { CompanyProfile, CompanyLocation, Domain, CompanyDomain, Internship } = require("../models");
+const { CompanyProfile, CompanyLocation, Domain, CompanyDomain, Internship, CompanyMember } = require("../models");
 const { ROLES, INTERNSHIP_STATUSES } = require("../utils/constants");
 const { UPLOADS_ROOT } = require("../config/upload");
 
@@ -32,6 +32,26 @@ async function resolveUserCompany(req) {
 }
 
 // GET /companies/:idOrSlug — public profile
+const listCompanies = asyncHandler(async (_req, res) => {
+  const companies = await CompanyProfile.findAll({
+    attributes: ["id", "userId", "name", "slug", "sector", "location", "logoUrl", "description"],
+    order: [["name", "ASC"]],
+  });
+  // Les comptes qui ont rejoint une équipe ne sont pas des entreprises à part.
+  const members = await CompanyMember.findAll({ where: { isActive: true }, attributes: ["userId", "companyId"] });
+  const offers = await Internship.findAll({
+    where: { status: INTERNSHIP_STATUSES.PUBLISHED },
+    attributes: ["companyId"],
+  });
+  const data = companies
+    .filter((c) => !members.some((m) => m.userId === c.userId && m.companyId !== c.id))
+    .map((c) => {
+      const { userId, ...plain } = c.toJSON();
+      return { ...plain, activeOffersCount: offers.filter((o) => o.companyId === c.id).length };
+    });
+  return sendSuccess(res, { message: "Entreprises", data });
+});
+
 const getCompany = asyncHandler(async (req, res) => {
   const { id } = req.params;
   const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
@@ -181,6 +201,7 @@ const deleteCompany = asyncHandler(async (req, res) => {
 });
 
 module.exports = {
+  listCompanies,
   getCompany,
   getMyCompanyProfile,
   updateCompany,

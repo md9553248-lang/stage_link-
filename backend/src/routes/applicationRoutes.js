@@ -22,6 +22,7 @@ router.post("/", createApplicationValidator, validateRequest, applicationControl
 router.get("/", applicationController.listApplications);
 router.get("/my", applicationController.listApplications);
 
+router.get("/:id/cv", uuidParam(), validateRequest, applicationController.downloadApplicationCv);
 router.get("/:id", uuidParam(), validateRequest, applicationController.getApplication);
 router.put("/:id", uuidParam(), updateApplicationValidator, validateRequest, applicationController.updateApplication);
 

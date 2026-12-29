@@ -1,6 +1,10 @@
 import api from "./api";
 
 // ── Public Profile ────────────────────────────────────────────────────────
+export function list() {
+  return api.get("/companies").then((res) => res.data.data);
+}
+
 export function getById(idOrSlug) {
   return api.get(`/companies/${idOrSlug}`).then((res) => res.data.data);
 }

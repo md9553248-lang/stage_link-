@@ -5,7 +5,13 @@ export default function HeroIllustration() {
       <circle cx="240" cy="210" r="150" fill="#E3F1E9" />
 
       {/* connecting path: student -> match -> company */}
-      <path d="M110 260 C 170 200, 210 200, 240 210 C 270 220, 310 200, 370 150" stroke="#1F9463" strokeWidth="2.5" strokeDasharray="5 7" fill="none" />
+      <path
+        d="M110 260 C 170 200, 210 200, 240 210 C 270 220, 310 200, 370 150"
+        stroke="#1F9463"
+        strokeWidth="2.5"
+        strokeDasharray="5 7"
+        fill="none"
+      />
 
       {/* laptop / student card */}
       <g transform="translate(60,220)">
@@ -19,10 +25,35 @@ export default function HeroIllustration() {
 
       {/* compatibility badge */}
       <g transform="translate(200,140)">
-        <rect x="0" y="0" width="112" height="112" rx="20" fill="#ffffff" stroke="#E7ECE6" strokeWidth="1.5" />
+        <rect
+          x="0"
+          y="0"
+          width="112"
+          height="112"
+          rx="20"
+          fill="#ffffff"
+          stroke="#E7ECE6"
+          strokeWidth="1.5"
+        />
         <circle cx="56" cy="46" r="30" fill="none" stroke="#E7ECE6" strokeWidth="8" />
-        <path d="M56 16 A 30 30 0 1 1 27.5 60" fill="none" stroke="#D98E2B" strokeWidth="8" strokeLinecap="round" />
-        <text x="56" y="52" textAnchor="middle" fontSize="16" fontWeight="700" fill="#14211B" fontFamily="Space Grotesk, sans-serif">87%</text>
+        <path
+          d="M56 16 A 30 30 0 1 1 27.5 60"
+          fill="none"
+          stroke="#D98E2B"
+          strokeWidth="8"
+          strokeLinecap="round"
+        />
+        <text
+          x="56"
+          y="52"
+          textAnchor="middle"
+          fontSize="16"
+          fontWeight="700"
+          fill="#14211B"
+          fontFamily="Space Grotesk, sans-serif"
+        >
+          87%
+        </text>
         <rect x="18" y="86" width="76" height="7" rx="3.5" fill="#E3F1E9" />
       </g>
 
@@ -41,7 +72,7 @@ export default function HeroIllustration() {
               fill={(row + col) % 3 === 0 ? "#D98E2B" : "#F2F8F4"}
               opacity={(row + col) % 3 === 0 ? 0.9 : 0.35}
             />
-          ))
+          )),
         )}
       </g>
 

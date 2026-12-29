@@ -8,6 +8,8 @@ const { calculateMatch } = require("../services/matching/matchingService");
 const { getFullProfile, FULL_INCLUDE } = require("../services/studentProfileService");
 const { rankCandidatesForInternships } = require("../services/matching/companyMatchingService");
 
+const { getCompanyContext, canRecruit } = require("../utils/companyContext");
+
 const listInternships = asyncHandler(async (req, res) => {
   const { data, pagination } = await internshipService.searchInternships(req.query);
   return sendSuccess(res, { message: "Internships", data, pagination });
@@ -19,7 +21,7 @@ const listInternships = asyncHandler(async (req, res) => {
 const listMyInternships = asyncHandler(async (req, res) => {
   if (req.user.role !== ROLES.COMPANY) throw ApiError.forbidden("Only companies can access this resource");
 
-  const companyProfile = await CompanyProfile.findOne({ where: { userId: req.user.id } });
+  const companyProfile = (await getCompanyContext(req.user.id))?.company;
   if (!companyProfile) return sendSuccess(res, { message: "My internships", data: [] });
 
   const internships = await Internship.findAll({
@@ -35,12 +37,21 @@ const getInternship = asyncHandler(async (req, res) => {
     include: [{ model: CompanyProfile, as: "company" }],
   });
   if (!internship) throw ApiError.notFound("Internship not found");
+  if (internship.status === INTERNSHIP_STATUSES.DRAFT) {
+    const isAdmin = req.user?.role === ROLES.ADMIN;
+    const context = req.user?.role === ROLES.COMPANY ? await getCompanyContext(req.user.id) : null;
+    if (!isAdmin && context?.company.id !== internship.companyId) {
+      throw ApiError.notFound("Internship not found");
+    }
+  }
   return sendSuccess(res, { message: "Internship", data: internship });
 });
 
 const createInternship = asyncHandler(async (req, res) => {
-  const companyProfile = await CompanyProfile.findOne({ where: { userId: req.user.id } });
-  if (!companyProfile) throw ApiError.badRequest("Complete your company profile before publishing an offer");
+  const context = req.user.role === ROLES.COMPANY ? await getCompanyContext(req.user.id) : null;
+  if (!context) throw ApiError.badRequest("Complete your company profile before publishing an offer");
+  if (!canRecruit(context)) throw ApiError.forbidden("Votre rôle permet uniquement la consultation");
+  const companyProfile = context.company;
 
   const internship = await Internship.create({
     ...pickInternshipFields(req.body),
@@ -78,9 +89,12 @@ async function assertOwnership(req, internship) {
   if (req.user.role === ROLES.ADMIN) return;
   if (req.user.role !== ROLES.COMPANY) throw ApiError.forbidden("Only companies can manage internships");
 
-  const companyProfile = await CompanyProfile.findOne({ where: { userId: req.user.id } });
-  if (!companyProfile || companyProfile.id !== internship.companyId) {
+  const context = await getCompanyContext(req.user.id);
+  if (!context || context.company.id !== internship.companyId) {
     throw ApiError.forbidden("You can only manage your own internships");
+  }
+  if (req.method !== "GET" && !canRecruit(context)) {
+    throw ApiError.forbidden("Votre rôle permet uniquement la consultation");
   }
 }
 
@@ -102,7 +116,7 @@ const getMatch = asyncHandler(async (req, res) => {
   if (req.user.role !== ROLES.STUDENT) throw ApiError.forbidden("Only students can request a match score");
 
   const internship = await Internship.findByPk(req.params.id, { include: [{ model: CompanyProfile, as: "company" }] });
-  if (!internship) throw ApiError.notFound("Internship not found");
+  if (!internship || internship.status === INTERNSHIP_STATUSES.DRAFT) throw ApiError.notFound("Internship not found");
 
   const studentProfile = await StudentProfile.findOne({ where: { userId: req.user.id }, include: FULL_INCLUDE });
   if (!studentProfile) throw ApiError.badRequest("Complete your student profile to see a match score");

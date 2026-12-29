@@ -10,7 +10,7 @@ import ApplyModal from "../components/ApplyModal";
 import Toast from "../components/Toast";
 import EmptyState from "../components/EmptyState";
 import ErrorState from "../components/ErrorState";
-import { Spinner } from "../components/Loading";
+import { PageSkeleton } from "../components/Loading";
 import { formatRelativeDays } from "../utils/format";
 import { normalizeInternship } from "../utils/apiMappers";
 import { useFavorites } from "../hooks/useFavorites";
@@ -63,9 +63,7 @@ export default function JobDetail() {
 
   if (status === "loading") {
     return (
-      <div className="container-page flex min-h-[50vh] items-center justify-center py-16">
-        <Spinner size={28} />
-      </div>
+      <PageSkeleton />
     );
   }
 

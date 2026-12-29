@@ -31,6 +31,14 @@ User.init(
       allowNull: false,
       defaultValue: true,
     },
+    emailVerifiedAt: {
+      type: DataTypes.DATE,
+      allowNull: true,
+    },
+    passwordChangedAt: {
+      type: DataTypes.DATE,
+      allowNull: true,
+    },
     lastLoginAt: {
       type: DataTypes.DATE,
       allowNull: true,

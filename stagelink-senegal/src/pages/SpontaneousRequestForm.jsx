@@ -7,7 +7,7 @@ import Badge from "../components/Badge";
 import { Field, Input, Select } from "../components/Input";
 import EmptyState from "../components/EmptyState";
 import ErrorState from "../components/ErrorState";
-import { Spinner } from "../components/Loading";
+import { PageSkeleton } from "../components/Loading";
 import { DOMAINS, JOB_TYPES, DURATIONS, WORK_MODES } from "../data/constants";
 import DomainSpecializationPicker from "../components/DomainSpecializationPicker";
 import { labelToTypeCode, labelToWorkModeCode, initialsFromName, colorFromString } from "../utils/apiMappers";
@@ -66,9 +66,7 @@ export default function SpontaneousRequestForm() {
 
   if (status === "loading") {
     return (
-      <div className="container-page flex min-h-[50vh] items-center justify-center py-16">
-        <Spinner size={28} />
-      </div>
+      <PageSkeleton />
     );
   }
 

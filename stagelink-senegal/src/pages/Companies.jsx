@@ -1,6 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Search } from "lucide-react";
-import { companies } from "../data/companies";
+import * as companyService from "../services/companyService";
+import ErrorState from "../components/ErrorState";
+import { PageSkeleton } from "../components/Loading";
 import CompanyCard from "../components/CompanyCard";
 import { Input } from "../components/Input";
 import EmptyState from "../components/EmptyState";
@@ -8,10 +10,22 @@ import EmptyState from "../components/EmptyState";
 export default function Companies() {
   const [query, setQuery] = useState("");
 
+  const [companies, setCompanies] = useState([]);
+  const [status, setStatus] = useState("loading");
+
+  const fetchData = () => {
+    setStatus("loading");
+    companyService
+      .list()
+      .then((data) => { setCompanies(data); setStatus("success"); })
+      .catch(() => setStatus("error"));
+  };
+  useEffect(fetchData, []);
+
   const filtered = companies.filter(
     (c) =>
       c.name.toLowerCase().includes(query.toLowerCase()) ||
-      c.sector.toLowerCase().includes(query.toLowerCase())
+      (c.sector || "").toLowerCase().includes(query.toLowerCase())
   );
 
   return (
@@ -33,7 +47,11 @@ export default function Companies() {
         </div>
       </div>
 
-      {filtered.length > 0 ? (
+      {status === "loading" ? (
+        <PageSkeleton />
+      ) : status === "error" ? (
+        <ErrorState title="Impossible de charger les entreprises" onRetry={fetchData} />
+      ) : filtered.length > 0 ? (
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {filtered.map((c) => <CompanyCard key={c.id} company={c} />)}
         </div>

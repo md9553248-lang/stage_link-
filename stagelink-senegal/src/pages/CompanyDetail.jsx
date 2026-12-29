@@ -6,7 +6,7 @@ import JobCard from "../components/JobCard";
 import EmptyState from "../components/EmptyState";
 import ErrorState from "../components/ErrorState";
 import Button from "../components/Button";
-import { Spinner } from "../components/Loading";
+import { PageSkeleton } from "../components/Loading";
 import { useFavorites } from "../hooks/useFavorites";
 import { useAuth } from "../context/AuthContext";
 import { normalizeInternship, initialsFromName, colorFromString } from "../utils/apiMappers";
@@ -49,9 +49,7 @@ export default function CompanyDetail() {
 
   if (status === "loading") {
     return (
-      <div className="container-page flex min-h-[50vh] items-center justify-center py-16">
-        <Spinner size={28} />
-      </div>
+      <PageSkeleton />
     );
   }
 

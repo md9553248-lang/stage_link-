@@ -7,6 +7,7 @@ const { uuidParam } = require("../utils/validators/commonValidators");
 const { createSpontaneousRequestValidator } = require("../utils/validators/applicationValidators");
 
 // GET /companies/:idOrSlug — public profile
+router.get("/", companyController.listCompanies);
 router.get("/:id", companyController.getCompany);
 router.put("/:id", authMiddleware, uuidParam(), validateRequest, companyController.updateCompany);
 router.delete("/:id", authMiddleware, uuidParam(), validateRequest, companyController.deleteCompany);

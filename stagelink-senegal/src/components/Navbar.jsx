@@ -83,7 +83,7 @@ export default function Navbar() {
               <Button as={Link} to="/connexion" variant="ghost" size="sm">
                 Connexion
               </Button>
-              <Button as={Link} to="/inscription" variant="primary" size="sm">
+              <Button as={Link} to="/inscription" variant="secondary" size="sm">
                 Créer un compte
               </Button>
             </>

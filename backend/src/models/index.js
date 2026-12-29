@@ -18,6 +18,17 @@ const ApplicationStatusHistory = require("./ApplicationStatusHistory");
 const Domain = require("./Domain");
 const Specialization = require("./Specialization");
 const Skill = require("./Skill");
+const AccountToken = require("./AccountToken");
+const Message = require("./Message");
+const CvSetting = require("./CvSetting");
+
+StudentProfile.hasOne(CvSetting, { foreignKey: "studentId", onDelete: "CASCADE" });
+
+Application.hasMany(Message, { foreignKey: "applicationId", as: "messages", onDelete: "CASCADE" });
+Message.belongsTo(Application, { foreignKey: "applicationId", as: "application" });
+Message.belongsTo(User, { foreignKey: "senderUserId", as: "sender", onDelete: "SET NULL" });
+
+User.hasMany(AccountToken, { foreignKey: "userId", onDelete: "CASCADE" });
 
 // User → StudentProfile (1:1)
 User.hasOne(StudentProfile, { foreignKey: "userId", as: "studentProfile", onDelete: "CASCADE" });
@@ -153,6 +164,9 @@ module.exports = {
   Domain,
   Specialization,
   Skill,
+  AccountToken,
+  Message,
+  CvSetting,
   // Phase 11
   CompanyLocation,
   CompanyDomain,

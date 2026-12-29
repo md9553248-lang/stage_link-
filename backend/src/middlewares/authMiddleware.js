@@ -29,6 +29,11 @@ const authMiddleware = asyncHandler(async (req, _res, next) => {
     throw ApiError.unauthorized("Account no longer active");
   }
 
+  // Les sessions ouvertes avant un changement de mot de passe sont fermées.
+  if (user.passwordChangedAt && payload.iat < Math.floor(user.passwordChangedAt.getTime() / 1000)) {
+    throw ApiError.unauthorized("Session expirée, reconnectez-vous");
+  }
+
   req.user = user;
   next();
 });

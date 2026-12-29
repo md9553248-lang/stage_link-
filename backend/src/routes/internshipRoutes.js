@@ -2,6 +2,7 @@ const router = require("express").Router();
 const internshipController = require("../controllers/internshipController");
 const authMiddleware = require("../middlewares/authMiddleware");
 const roleMiddleware = require("../middlewares/roleMiddleware");
+const optionalAuth = require("../middlewares/optionalAuthMiddleware");
 const validateRequest = require("../middlewares/validateRequest");
 const { uuidParam } = require("../utils/validators/commonValidators");
 const { createInternshipValidator, searchInternshipsValidator } = require("../utils/validators/internshipValidators");
@@ -26,7 +27,7 @@ router.get(
   validateRequest,
   internshipController.getMatch
 );
-router.get("/:id", uuidParam(), validateRequest, internshipController.getInternship);
+router.get("/:id", optionalAuth, uuidParam(), validateRequest, internshipController.getInternship);
 
 router.post(
   "/",
