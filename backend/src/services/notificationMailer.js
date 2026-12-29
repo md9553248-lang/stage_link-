@@ -13,10 +13,7 @@ const SUBJECTS = {
   [T.INTERVIEW_INVITATION]: "on vous propose un entretien",
   [T.APPLICATION_ACCEPTED]: "votre candidature est acceptée",
   [T.APPLICATION_REJECTED]: "réponse à votre candidature",
-<<<<<<< HEAD
   [T.NEW_MESSAGE]: "vous avez un nouveau message",
-=======
->>>>>>> origin/main
 };
 
 const FOR_COMPANY = [T.NEW_APPLICATION, T.NEW_SPONTANEOUS_REQUEST, T.INTERVIEW_RESPONSE];
@@ -24,11 +21,7 @@ const FOR_COMPANY = [T.NEW_APPLICATION, T.NEW_SPONTANEOUS_REQUEST, T.INTERVIEW_R
 // Côté entreprise : le propriétaire, plus les administrateurs et recruteurs de l'équipe.
 async function recipientIds(notification) {
   const ids = new Set([notification.userId]);
-<<<<<<< HEAD
   if (FOR_COMPANY.includes(notification.type) || notification.type === T.NEW_MESSAGE) {
-=======
-  if (FOR_COMPANY.includes(notification.type)) {
->>>>>>> origin/main
     const company = await CompanyProfile.findOne({ where: { userId: notification.userId } });
     if (company) {
       const team = await CompanyMember.findAll({
@@ -42,12 +35,8 @@ async function recipientIds(notification) {
 
 async function emailNotification(notification) {
   const users = await User.findAll({ where: { id: await recipientIds(notification), isActive: true } });
-<<<<<<< HEAD
   const page = notification.type === T.NEW_MESSAGE ? "messages" : "applications";
   const link = `${env.clientUrl}/${page}/${notification.relatedId}`;
-=======
-  const link = `${env.clientUrl}/applications/${notification.relatedId}`;
->>>>>>> origin/main
   await Promise.all(
     users.map((user) =>
       sendMail({
