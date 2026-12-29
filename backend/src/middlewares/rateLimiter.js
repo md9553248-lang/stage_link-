@@ -27,9 +27,12 @@ const strictLimiter = (limit, extra = {}) =>
 apiRateLimiter.loginLimiter = strictLimiter(10, { skipSuccessfulRequests: true });
 apiRateLimiter.mailLimiter = strictLimiter(5);
 
+<<<<<<< HEAD
 apiRateLimiter.messagingLimiter = strictLimiter(3000);
 // Par compte : un Wi-Fi partagé ne pénalise pas tout le monde.
 apiRateLimiter.sendMessageLimiter = strictLimiter(30, { windowMs: 60 * 1000, keyGenerator: (req) => req.user.id,
   message: { success: false, message: "Vous envoyez trop de messages. Patientez une minute." } });
 
+=======
+>>>>>>> origin/main
 module.exports = apiRateLimiter;
