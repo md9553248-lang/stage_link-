@@ -1,9 +1,9 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
   ChevronLeft, MapPin, Clock, Mail, User, Download, Check, X, Undo2,
   Eye, CalendarClock, CalendarCheck, CalendarX, Video, Phone, Building2,
-  MessageSquare, ExternalLink } from "lucide-react";
+  MessageSquare, ExternalLink, FileBadge2, Ban } from "lucide-react";
 import Badge from "../components/Badge";
 import StatusBadge from "../components/StatusBadge";
 import Button from "../components/Button";
@@ -24,6 +24,7 @@ import { useToast } from "../hooks/useToast";
 import { formatApiError } from "../utils/formatApiError";
 import * as applicationService from "../services/applicationService";
 import * as companyService from "../services/companyService";
+import * as certificateService from "../services/certificateService";
 
 const INTERVIEW_MODE_ICON = { PRESENTIEL: Building2, VISIOCONFERENCE: Video, TELEPHONE: Phone };
 const WRITABLE_COMPANY_ROLES = ["OWNER", "ADMIN", "RECRUITER"];
@@ -45,6 +46,7 @@ export default function ApplicationDetail() {
 
   const [application, setApplication] = useState(null);
   const [companyRole, setCompanyRole] = useState(null);
+  const [companyVerificationStatus, setCompanyVerificationStatus] = useState(null);
   const [status, setStatus] = useState("loading");
   const [confirmAction, setConfirmAction] = useState(null); // "accept" | "reject" | "withdraw"
   const [rejectReason, setRejectReason] = useState("");
@@ -53,6 +55,22 @@ export default function ApplicationDetail() {
   const [acting, setActing] = useState(false);
   const [noteContent, setNoteContent] = useState("");
   const [savingNote, setSavingNote] = useState(false);
+  const [certificates, setCertificates] = useState([]);
+  const [certificatesLoading, setCertificatesLoading] = useState(false);
+  const [certificatesError, setCertificatesError] = useState("");
+  const [certificateDates, setCertificateDates] = useState({ startDate: "", endDate: "" });
+  const [revokingCertificate, setRevokingCertificate] = useState(null);
+  const [revocationReason, setRevocationReason] = useState("");
+
+  const fetchCertificates = useCallback(() => {
+    setCertificatesLoading(true);
+    setCertificatesError("");
+    certificateService
+      .listForApplication(id)
+      .then(setCertificates)
+      .catch((err) => setCertificatesError(formatApiError(err, "Impossible de charger les attestations.")))
+      .finally(() => setCertificatesLoading(false));
+  }, [id]);
 
   const fetchApplication = () => {
     setStatus("loading");
@@ -63,12 +81,20 @@ export default function ApplicationDetail() {
       .then(([data, companyProfile]) => {
         setApplication(data);
         setCompanyRole(companyProfile?.companyRole || null);
+        setCompanyVerificationStatus(companyProfile?.verificationStatus || null);
         setStatus("success");
+        if (data.status === "ACCEPTED" && ["COMPANY", "STUDENT"].includes(user?.role)) {
+          fetchCertificates();
+        } else {
+          setCertificates([]);
+          setCertificatesLoading(false);
+          setCertificatesError("");
+        }
       })
       .catch((err) => setStatus(err.status === 404 ? "notfound" : "error"));
   };
 
-  useEffect(fetchApplication, [id, user?.role]);
+  useEffect(fetchApplication, [id, user?.role, fetchCertificates]);
 
   const isCompanyView = user?.role === "COMPANY";
   const isStudentView = user?.role === "STUDENT";
@@ -144,6 +170,43 @@ export default function ApplicationDetail() {
     }
   };
 
+  const handleIssueCertificate = async (event) => {
+    event.preventDefault();
+    setActing(true);
+    try {
+      await certificateService.issueForApplication(id, certificateDates);
+      showToast("Attestation délivrée.");
+      setCertificateDates({ startDate: "", endDate: "" });
+      fetchCertificates();
+    } catch (err) {
+      showToast(formatApiError(err, "Impossible de délivrer cette attestation."), "error");
+    } finally {
+      setActing(false);
+    }
+  };
+
+  const handleRevokeCertificate = async () => {
+    if (!revokingCertificate) return;
+    setActing(true);
+    try {
+      await certificateService.revoke(revokingCertificate.id, revocationReason);
+      showToast("Attestation révoquée.");
+      setRevokingCertificate(null);
+      setRevocationReason("");
+      fetchCertificates();
+    } catch (err) {
+      showToast(formatApiError(err, "Impossible de révoquer cette attestation."), "error");
+    } finally {
+      setActing(false);
+    }
+  };
+
+  const handleCertificatePdf = (certificate) =>
+    openProtectedFile(certificateService.getPdfPath(certificate.id), {
+      download: `attestation-stage-${certificate.publicId}.pdf`,
+      onError: (err) => showToast(formatApiError(err, "Impossible de télécharger l'attestation."), "error"),
+    });
+
   if (status === "loading") {
     return (
       <PageSkeleton />
@@ -178,6 +241,8 @@ export default function ApplicationDetail() {
     && application.status !== "WITHDRAWN";
   const canWithdraw = isStudentView && !isClosed;
   const hasInterview = !!application.interviewDate || !!application.interviewResponse;
+  const activeCertificate = certificates.find((certificate) => !certificate.revokedAt);
+  const canIssueCertificate = canManage && companyVerificationStatus === "VERIFIED";
   const InterviewIcon = INTERVIEW_MODE_ICON[application.interviewMode] || CalendarClock;
 
   return (
@@ -416,10 +481,105 @@ export default function ApplicationDetail() {
             </Button>
           )}
 
-          {application.status === "ACCEPTED" && (
-            <div className="rounded-card border border-primary-100 bg-primary-50 p-5 text-center">
-              <p className="text-sm font-medium text-primary-700">🎉 Candidature acceptée</p>
-            </div>
+          {application.status === "ACCEPTED" && (isCompanyView || isStudentView) && (
+            <>
+              <div className="rounded-card border border-primary-100 bg-primary-50 p-5 text-center">
+                <p className="text-sm font-medium text-primary-700">🎉 Candidature acceptée</p>
+              </div>
+              <section className="rounded-card border border-mist-200 bg-white p-6 shadow-soft">
+                <h3 className="flex items-center gap-2 font-display text-sm font-semibold text-ink-900">
+                  <FileBadge2 size={18} className="text-primary-700" />
+                  Attestation de stage
+                </h3>
+                {certificatesLoading && <p className="mt-3 text-sm text-ink-500">Chargement des attestations…</p>}
+                {certificatesError && (
+                  <div className="mt-3">
+                    <ErrorState title={certificatesError} onRetry={fetchCertificates} />
+                  </div>
+                )}
+                {!certificatesLoading && !certificatesError && (
+                  <div className="mt-3 flex flex-col gap-3">
+                    {certificates.map((certificate) => {
+                      const isValid = !certificate.revokedAt;
+                      return (
+                        <article key={certificate.id} className="rounded-xl border border-mist-200 p-3">
+                          <div className="flex items-center justify-between gap-2">
+                            <Badge tone={isValid ? "success" : "danger"}>
+                              {isValid ? "Valide" : "Révoquée"}
+                            </Badge>
+                            <span className="text-xs text-ink-400">{formatDate(certificate.issuedAt)}</span>
+                          </div>
+                          <p className="mt-2 break-all font-mono text-xs text-ink-600">{certificate.publicId}</p>
+                          <div className="mt-3 flex flex-wrap gap-2">
+                            <Button
+                              variant="secondary"
+                              size="sm"
+                              icon={Download}
+                              onClick={() => handleCertificatePdf(certificate)}
+                            >
+                              Télécharger le PDF
+                            </Button>
+                            <Button
+                              as={Link}
+                              to={`/verifier-attestation/${certificate.publicId}`}
+                              variant="secondary"
+                              size="sm"
+                              icon={ExternalLink}
+                            >
+                              Vérifier
+                            </Button>
+                            {isValid && canManage && (
+                              <Button
+                                variant="danger"
+                                size="sm"
+                                icon={Ban}
+                                onClick={() => setRevokingCertificate(certificate)}
+                              >
+                                Révoquer
+                              </Button>
+                            )}
+                          </div>
+                          {certificate.revocationReason && isCompanyView && (
+                            <p className="mt-2 text-xs text-ink-500">Motif : {certificate.revocationReason}</p>
+                          )}
+                        </article>
+                      );
+                    })}
+                    {!activeCertificate && canManage && companyVerificationStatus !== "VERIFIED" && (
+                      <p className="text-sm text-ink-500">L’entreprise doit être vérifiée pour délivrer une attestation.</p>
+                    )}
+                    {!activeCertificate && canIssueCertificate && (
+                      <form onSubmit={handleIssueCertificate} className="flex flex-col gap-3 border-t border-mist-200 pt-4">
+                        <p className="text-sm text-ink-500">Renseignez les dates réelles du stage pour créer l’attestation.</p>
+                        <Field label="Date de début">
+                          <Input
+                            type="date"
+                            required
+                            value={certificateDates.startDate}
+                            onChange={(event) => setCertificateDates({ ...certificateDates, startDate: event.target.value })}
+                          />
+                        </Field>
+                        <Field label="Date de fin">
+                          <Input
+                            type="date"
+                            required
+                            min={certificateDates.startDate || undefined}
+                            value={certificateDates.endDate}
+                            onChange={(event) => setCertificateDates({ ...certificateDates, endDate: event.target.value })}
+                          />
+                        </Field>
+                        <Button type="submit" loading={acting} disabled={!certificateDates.startDate || !certificateDates.endDate}>
+                          Délivrer l’attestation
+                        </Button>
+                      </form>
+                    )}
+                    {isCompanyView && !canManage && (
+                      <p className="text-xs text-ink-400">Consultation uniquement</p>
+                    )}
+                  </div>
+                )}
+              </section>
+            </>
           )}
         </aside>
       </div>
@@ -512,6 +672,51 @@ export default function ApplicationDetail() {
               rows={3}
               value={interviewForm.message}
               onChange={(e) => setInterviewForm({ ...interviewForm, message: e.target.value })}
+              className="w-full rounded-xl border border-mist-200 bg-white px-3.5 py-2.5 text-sm text-ink-900 outline-none focus:border-primary-600"
+            />
+          </Field>
+        </div>
+      </Modal>
+
+      <Modal
+        open={!!revokingCertificate}
+        onClose={() => {
+          setRevokingCertificate(null);
+          setRevocationReason("");
+        }}
+        title="Révoquer cette attestation ?"
+        footer={
+          <>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setRevokingCertificate(null);
+                setRevocationReason("");
+              }}
+            >
+              Annuler
+            </Button>
+            <Button
+              variant="danger"
+              loading={acting}
+              disabled={revocationReason.trim().length < 3}
+              onClick={handleRevokeCertificate}
+            >
+              Confirmer la révocation
+            </Button>
+          </>
+        }
+      >
+        <div className="flex flex-col gap-3">
+          <p>Cette action est définitive. Le motif reste interne à l’entreprise et une nouvelle attestation pourra ensuite être créée.</p>
+          <Field label="Motif de révocation">
+            <textarea
+              required
+              minLength={3}
+              maxLength={1000}
+              rows={3}
+              value={revocationReason}
+              onChange={(event) => setRevocationReason(event.target.value)}
               className="w-full rounded-xl border border-mist-200 bg-white px-3.5 py-2.5 text-sm text-ink-900 outline-none focus:border-primary-600"
             />
           </Field>

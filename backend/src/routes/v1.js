@@ -10,6 +10,7 @@ router.use("/companies", require("./companyRoutes"));
 router.use("/company", require("./companySpaceRoutes"));
 router.use("/internships", require("./internshipRoutes"));
 router.use("/applications", require("./applicationRoutes"));
+router.use("/certificates", require("./internshipCertificateRoutes"));
 router.use("/favorites", require("./favoriteRoutes"));
 router.use("/cv", require("./cvRoutes"));
 router.use("/messages", require("./messageRoutes"));

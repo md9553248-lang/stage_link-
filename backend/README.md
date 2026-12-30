@@ -236,6 +236,21 @@ par `type`). Il n'existe volontairement pas de routes `/stage-requests/my`
 séparées : le filtre `?type=` sur `/applications` couvre ce besoin sans
 dupliquer la logique de liste/pagination.
 
+### Attestations de stage (`/certificates`) — Phase 8
+| Méthode | Route | Accès | Description |
+|---|---|---|---|
+| GET | `/certificates/verify/:publicId` | Public | Vérifier une attestation sans exposer son motif de révocation |
+| GET | `/certificates/applications/:applicationId` | Étudiant propriétaire / entreprise concernée | Lister les attestations de la candidature ; le motif de révocation est réservé à l’entreprise |
+| POST | `/certificates/applications/:applicationId` | OWNER / ADMIN / RECRUITER de l’entreprise vérifiée | Délivrer pour une candidature acceptée (`startDate`, `endDate` au format `AAAA-MM-JJ`) |
+| PATCH | `/certificates/:id/revoke` | OWNER / ADMIN / RECRUITER de l’entreprise | Révoquer définitivement (`reason` requis) |
+| GET | `/certificates/:id/pdf` | Étudiant propriétaire / entreprise concernée | Télécharger le PDF avec QR code de vérification |
+
+Les identifiants d’attestation et les données affichées dans le PDF sont des
+instantanés. Une attestation révoquée ne peut pas être modifiée ni réactivée ;
+une nouvelle attestation peut être délivrée pour la candidature. La page
+publique n’affiche que l’étudiant, l’entreprise, le poste, les dates, l’identifiant,
+la date de délivrance et l’état de validité.
+
 ### Favoris (`/favorites`) — STUDENT uniquement
 | Méthode | Route | Description |
 |---|---|---|
@@ -415,6 +430,10 @@ Le test API ciblé de la phase 14 se lance après `npm run db:migrate` avec
 `npm run test:phase14`. Il vérifie la recherche et le filtre par offre,
 l'isolation entre entreprises, les droits MEMBER, la confidentialité des
 notes et l'irréversibilité des décisions finales.
+
+Le test API ciblé de la phase 8 se lance avec `npm run test:phase8`. Il vérifie
+la vérification de l'entreprise, les rôles, l'accès aux candidatures acceptées,
+le PDF, la confidentialité publique du motif de révocation et la réémission.
 
 L'ensemble du parcours suivant a été testé de bout en bout avant livraison
 (base de test locale, résultats tous conformes) :

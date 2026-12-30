@@ -22,6 +22,7 @@ const PublicStudentProfile = lazy(() => import("./pages/PublicStudentProfile"));
 const Recommendations = lazy(() => import("./pages/Recommendations"));
 const SpontaneousRequestForm = lazy(() => import("./pages/SpontaneousRequestForm"));
 const ApplicationDetail = lazy(() => import("./pages/ApplicationDetail"));
+const CertificateVerification = lazy(() => import("./pages/CertificateVerification"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 const AcceptInvitation = lazy(() => import("./pages/AcceptInvitation"));
 const Login = lazy(() => import("./pages/auth/Login"));
@@ -78,6 +79,7 @@ export default function App() {
         <Route path="/mot-de-passe-oublie" element={<ForgotPassword />} />
         <Route path="/reinitialiser/:token" element={<ResetPassword />} />
         <Route path="/verifier-email/:token" element={<VerifyEmail />} />
+        <Route path="/verifier-attestation/:publicId" element={<CertificateVerification />} />
 
         {/* Recommendations page uses the public site chrome (navbar/footer)
             but still requires an authenticated STUDENT. */}
