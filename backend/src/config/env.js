@@ -7,16 +7,29 @@ function required(name, fallback = undefined) {
   return value;
 }
 
+function positiveInteger(name, fallback) {
+  const value = Number(required(name, String(fallback)));
+  if (!Number.isSafeInteger(value) || value <= 0) {
+    throw new Error(`${name} doit être un entier positif.`);
+  }
+  return value;
+}
+
+const dbDialect = required("DB_DIALECT", "mysql").trim().toLowerCase();
+if (!["mysql", "postgres"].includes(dbDialect)) {
+  throw new Error("DB_DIALECT doit être « mysql » ou « postgres ».");
+}
+
 const env = {
   nodeEnv: required("NODE_ENV", "development"),
-  port: parseInt(required("PORT", "5000"), 10),
+  port: positiveInteger("PORT", 5000),
   apiPrefix: required("API_PREFIX", "/api/v1"),
   clientUrl: required("CLIENT_URL", "http://localhost:5173"),
 
   db: {
-    dialect: required("DB_DIALECT", "postgres"),
+    dialect: dbDialect,
     host: required("DB_HOST", "localhost"),
-    port: parseInt(required("DB_PORT", "5432"), 10),
+    port: positiveInteger("DB_PORT", dbDialect === "postgres" ? 5432 : 3306),
     name: required("DB_NAME", "stagelink_senegal"),
     user: required("DB_USER", "stagelink_user"),
     password: required("DB_PASSWORD", ""),

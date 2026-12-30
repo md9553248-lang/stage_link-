@@ -16,6 +16,9 @@ const InternshipPreference = require("./InternshipPreference");
 const ApplicationStatusHistory = require("./ApplicationStatusHistory");
 const ApplicationNote = require("./ApplicationNote");
 const InternshipCertificate = require("./InternshipCertificate");
+const InterviewQuestion = require("./InterviewQuestion");
+const InterviewPracticeSession = require("./InterviewPracticeSession");
+const InterviewPracticeAnswer = require("./InterviewPracticeAnswer");
 // Phase 10 — multi-domain catalogue models
 const Domain = require("./Domain");
 const Specialization = require("./Specialization");
@@ -71,6 +74,17 @@ ApplicationNote.belongsTo(User, { foreignKey: "authorUserId", as: "author", onDe
 // Certificate snapshots must remain verifiable if their source records are removed.
 InternshipCertificate.belongsTo(User, { foreignKey: "issuerUserId", as: "issuer", onDelete: "SET NULL" });
 InternshipCertificate.belongsTo(User, { foreignKey: "revokedByUserId", as: "revokedBy", onDelete: "SET NULL" });
+
+Domain.hasMany(InterviewQuestion, { foreignKey: "domainId", as: "interviewQuestions", onDelete: "SET NULL" });
+InterviewQuestion.belongsTo(Domain, { foreignKey: "domainId", as: "domain", onDelete: "SET NULL" });
+StudentProfile.hasMany(InterviewPracticeSession, { foreignKey: "studentId", as: "interviewPracticeSessions", onDelete: "CASCADE" });
+InterviewPracticeSession.belongsTo(StudentProfile, { foreignKey: "studentId", as: "student" });
+Domain.hasMany(InterviewPracticeSession, { foreignKey: "domainId", as: "interviewPracticeSessions", onDelete: "SET NULL" });
+InterviewPracticeSession.belongsTo(Domain, { foreignKey: "domainId", as: "domain", onDelete: "SET NULL" });
+InterviewPracticeSession.hasMany(InterviewPracticeAnswer, { foreignKey: "sessionId", as: "answers", onDelete: "CASCADE" });
+InterviewPracticeAnswer.belongsTo(InterviewPracticeSession, { foreignKey: "sessionId", as: "session" });
+InterviewQuestion.hasMany(InterviewPracticeAnswer, { foreignKey: "questionId", as: "practiceAnswers", onDelete: "SET NULL" });
+InterviewPracticeAnswer.belongsTo(InterviewQuestion, { foreignKey: "questionId", as: "question", onDelete: "SET NULL" });
 
 // StudentProfile → Favorites (1:N)
 StudentProfile.hasMany(Favorite, { foreignKey: "studentId", as: "favorites", onDelete: "CASCADE" });
@@ -172,6 +186,9 @@ module.exports = {
   ApplicationStatusHistory,
   ApplicationNote,
   InternshipCertificate,
+  InterviewQuestion,
+  InterviewPracticeSession,
+  InterviewPracticeAnswer,
   // Phase 10
   Domain,
   Specialization,

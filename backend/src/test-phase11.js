@@ -32,72 +32,86 @@ async function runPhase11Tests() {
     }
   }
 
-  // Clean up any test data from previous runs
-  const TEST_EMAIL = "test-phase11-company@stagelink.sn";
-  const TEST_EMAIL_2 = "test-phase11-member@stagelink.sn";
-  const TEST_EMAIL_INVITE = "test-invite-phase11@stagelink.sn";
+  const runId = crypto.randomBytes(8).toString("hex");
+  const testEmail = `test-phase11-company-${runId}@example.com`;
+  const testEmail2 = `test-phase11-member-${runId}@example.com`;
+  const testInviteEmail = `test-phase11-invite-${runId}@example.com`;
+  let testUser;
+  let testUser2;
+  let testAdmin;
+  let testCompany;
+  let verRequest;
+  let verDoc;
+  let fatalError = false;
 
   try {
-    // Pre-clean
-    const existingUser = await User.findOne({ where: { email: TEST_EMAIL } });
-    if (existingUser) {
-      const profile = await CompanyProfile.findOne({ where: { userId: existingUser.id } });
-      if (profile) {
-        await CompanyVerificationDocument.destroy({ where: { companyId: profile.id } });
-        await CompanyVerificationRequest.destroy({ where: { companyId: profile.id } });
-        await CompanyInvitation.destroy({ where: { companyId: profile.id } });
-        await CompanyMember.destroy({ where: { companyId: profile.id } });
-        await CompanyDomain.destroy({ where: { companyId: profile.id } });
-        await CompanyLocation.destroy({ where: { companyId: profile.id } });
-        await profile.destroy();
-      }
-      await existingUser.destroy();
-    }
-    const existingUser2 = await User.findOne({ where: { email: TEST_EMAIL_2 } });
-    if (existingUser2) {
-      await CompanyMember.destroy({ where: { userId: existingUser2.id } });
-      await existingUser2.destroy();
-    }
-
     // ────────────────────────────────────────────────────────────────────
     // TEST 1: Tables Phase 11 existent en base de données
     // ────────────────────────────────────────────────────────────────────
-    const [tables] = await sequelize.query(
-      `SELECT count(*) AS cnt FROM information_schema.tables WHERE table_schema = 'public' AND table_name IN ('company_locations', 'company_domains', 'company_members', 'company_invitations', 'company_verification_requests', 'company_verification_documents')`
+    const queryInterface = sequelize.getQueryInterface();
+    const phase11Models = [
+      CompanyLocation,
+      CompanyDomain,
+      CompanyMember,
+      CompanyInvitation,
+      CompanyVerificationRequest,
+      CompanyVerificationDocument,
+    ];
+    const phase11Tables = await Promise.all(
+      phase11Models.map((model) => queryInterface.describeTable(model.getTableName()))
     );
-    const tableCount = parseInt(tables[0].cnt, 10);
-    assert(tableCount === 6, `6 tables Phase 11 existent en BD (trouvé: ${tableCount})`);
+    assert(
+      phase11Tables.length === phase11Models.length &&
+        phase11Tables.every((table) => Object.keys(table).length > 0),
+      `Les ${phase11Models.length} tables Phase 11 existent en BD`
+    );
 
     // ────────────────────────────────────────────────────────────────────
     // TEST 2: CompanyProfile contient les champs Phase 11
     // ────────────────────────────────────────────────────────────────────
-    const [cols] = await sequelize.query(
-      `SELECT column_name FROM information_schema.columns WHERE table_name = 'company_profiles' AND column_name IN ('slug', 'slogan', 'size', 'founded_year', 'linkedin_url', 'twitter_url', 'facebook_url', 'verification_status', 'verified_at', 'rejection_reason') ORDER BY column_name`
+    const columns = await queryInterface.describeTable(CompanyProfile.getTableName());
+    const expectedColumns = [
+      "slug",
+      "slogan",
+      "size",
+      "founded_year",
+      "linkedin_url",
+      "twitter_url",
+      "facebook_url",
+      "verification_status",
+      "verified_at",
+      "rejection_reason",
+    ];
+    const missingColumns = expectedColumns.filter((column) => !columns[column]);
+    assert(
+      missingColumns.length === 0,
+      missingColumns.length === 0
+        ? "CompanyProfile a les 10 colonnes Phase 11"
+        : `Colonnes manquantes : ${missingColumns.join(", ")}`
     );
-    assert(cols.length === 10, `CompanyProfile a les 10 colonnes Phase 11 (trouvé: ${cols.length})`);
 
     // ────────────────────────────────────────────────────────────────────
     // TEST 3: Créer un CompanyProfile avec slug et vérificationStatus
     // ────────────────────────────────────────────────────────────────────
     const bcrypt = require("bcryptjs");
     const hashedPw = await bcrypt.hash("TestPhase11!", 10);
-    const testUser = await User.create({
-      email: TEST_EMAIL,
+    testUser = await User.create({
+      email: testEmail,
       passwordHash: hashedPw,
       role: "COMPANY",
     });
-    const testCompany = await CompanyProfile.create({
+    testCompany = await CompanyProfile.create({
       userId: testUser.id,
       name: "StageLink Test Corp",
-      slug: "stagelink-test-corp-phase11",
+      slug: `stagelink-test-corp-${runId}`,
       slogan: "Plateforme de test",
-      email: TEST_EMAIL,
+      email: testEmail,
       size: "11 - 50 employés",
       foundedYear: 2020,
       verificationStatus: VERIFICATION_STATUSES.UNVERIFIED,
     });
     assert(
-      testCompany.slug === "stagelink-test-corp-phase11" && testCompany.verificationStatus === "UNVERIFIED",
+      testCompany.slug === `stagelink-test-corp-${runId}` && testCompany.verificationStatus === "UNVERIFIED",
       "CompanyProfile créé avec slug et verificationStatus UNVERIFIED"
     );
 
@@ -187,7 +201,7 @@ async function runPhase11Tests() {
     const invToken = crypto.randomBytes(32).toString("hex");
     const invitation = await CompanyInvitation.create({
       companyId: testCompany.id,
-      email: TEST_EMAIL_INVITE,
+      email: testInviteEmail,
       role: COMPANY_ROLES.RECRUITER,
       token: invToken,
       status: INVITATION_STATUSES.PENDING,
@@ -202,8 +216,8 @@ async function runPhase11Tests() {
     // ────────────────────────────────────────────────────────────────────
     // TEST 9: Accepter une invitation → nouveau CompanyMember
     // ────────────────────────────────────────────────────────────────────
-    const testUser2 = await User.create({
-      email: TEST_EMAIL_2,
+    testUser2 = await User.create({
+      email: testEmail2,
       passwordHash: hashedPw,
       role: "COMPANY",
     });
@@ -238,12 +252,12 @@ async function runPhase11Tests() {
     // ────────────────────────────────────────────────────────────────────
     // TEST 12: Soumission d'une demande de vérification
     // ────────────────────────────────────────────────────────────────────
-    const verRequest = await CompanyVerificationRequest.create({
+    verRequest = await CompanyVerificationRequest.create({
       companyId: testCompany.id,
       legalName: "StageLink Test Corp SARL",
-      registrationNumber: "SN-NINEA-123456789",
-      taxId: "SN-TAX-987654321",
-      contactEmail: TEST_EMAIL,
+      registrationNumber: `SN-NINEA-${runId}`,
+      taxId: `SN-TAX-${runId}`,
+      contactEmail: testEmail,
       contactPhone: "+221771234567",
       address: "Dakar, Plateau, Rue Carnot",
       status: VERIFICATION_STATUSES.PENDING,
@@ -258,7 +272,7 @@ async function runPhase11Tests() {
     // ────────────────────────────────────────────────────────────────────
     // TEST 13: Ajout de documents confidentiels
     // ────────────────────────────────────────────────────────────────────
-    const verDoc = await CompanyVerificationDocument.create({
+    verDoc = await CompanyVerificationDocument.create({
       companyId: testCompany.id,
       verificationRequestId: verRequest.id,
       type: "REGISTRATION_DOCUMENT",
@@ -285,10 +299,15 @@ async function runPhase11Tests() {
     // ────────────────────────────────────────────────────────────────────
     // TEST 15: Admin review → VERIFIED (workflow complet)
     // ────────────────────────────────────────────────────────────────────
+    testAdmin = await User.create({
+      email: `test-phase11-admin-${runId}@example.com`,
+      passwordHash: hashedPw,
+      role: "ADMIN",
+    });
     await verRequest.update({
       status: VERIFICATION_STATUSES.VERIFIED,
       reviewedAt: new Date(),
-      reviewedByUserId: testUser.id, // In reality this would be an admin
+      reviewedByUserId: testAdmin.id,
     });
     await testCompany.update({
       verificationStatus: VERIFICATION_STATUSES.VERIFIED,
@@ -316,32 +335,44 @@ async function runPhase11Tests() {
     assert(getBadgeLabel("UNVERIFIED") === "Non vérifiée", "Badge UNVERIFIED → 'Non vérifiée'");
     assert(getBadgeLabel("REJECTED") === "Non vérifiée", "Badge REJECTED → 'Non vérifiée' (pas de label spécial)");
 
-    // ────────────────────────────────────────────────────────────────────
-    // CLEANUP
-    // ────────────────────────────────────────────────────────────────────
-    await verDoc.destroy();
-    await verRequest.destroy();
-    await CompanyInvitation.destroy({ where: { companyId: testCompany.id } });
-    await CompanyMember.destroy({ where: { companyId: testCompany.id } });
-    await CompanyDomain.destroy({ where: { companyId: testCompany.id } });
-    await CompanyLocation.destroy({ where: { companyId: testCompany.id } });
-    await testCompany.destroy();
-    await testUser.destroy();
-    await testUser2.destroy();
-
-    console.log("\n==================================================");
-    console.log(`📊 RÉSULTAT FINAL: ${passedTests}/${totalTests} tests passés`);
-    if (passedTests === totalTests) {
-      console.log("🎉 TOUS LES TESTS PHASE 11 SONT PASSÉS !");
-    } else {
-      console.log(`⚠️  ${totalTests - passedTests} test(s) échoué(s)`);
-    }
-    console.log("==================================================\n");
   } catch (err) {
     console.error("\n💥 ERREUR FATALE:", err.message);
     console.error(err.stack);
     console.log(`\n📊 RÉSULTAT PARTIEL: ${passedTests}/${totalTests} tests passés avant erreur\n`);
+    fatalError = true;
+  } finally {
+    try {
+      if (testCompany) {
+        await CompanyVerificationDocument.destroy({ where: { companyId: testCompany.id } });
+        await CompanyVerificationRequest.destroy({ where: { companyId: testCompany.id } });
+        await CompanyInvitation.destroy({ where: { companyId: testCompany.id } });
+        await CompanyMember.destroy({ where: { companyId: testCompany.id } });
+        await CompanyDomain.destroy({ where: { companyId: testCompany.id } });
+        await CompanyLocation.destroy({ where: { companyId: testCompany.id } });
+        await testCompany.destroy();
+      }
+      if (testUser2) await testUser2.destroy();
+      if (testAdmin) await testAdmin.destroy();
+      if (testUser) await testUser.destroy();
+    } catch (cleanupError) {
+      console.error("Échec du nettoyage des données de test :", cleanupError);
+      fatalError = true;
+    }
+    await sequelize.close();
   }
+
+  console.log("\n==================================================");
+  console.log(`📊 RÉSULTAT FINAL: ${passedTests}/${totalTests} tests passés`);
+  if (passedTests === totalTests && !fatalError) {
+    console.log("🎉 TOUS LES TESTS PHASE 11 SONT PASSÉS !");
+  } else {
+    console.log(`⚠️  ${totalTests - passedTests} test(s) échoué(s)`);
+  }
+  console.log("==================================================\n");
+  if (fatalError || passedTests !== totalTests) process.exitCode = 1;
 }
 
-runPhase11Tests().then(() => process.exit(0));
+runPhase11Tests().catch((error) => {
+  console.error("Échec inattendu du test Phase 11 :", error);
+  process.exitCode = 1;
+});

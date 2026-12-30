@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Bell, Eye, Calendar, Sparkles, CheckCircle2, Inbox, XCircle } from "lucide-react";
 import * as notificationService from "../services/notificationService";
 import { formatRelativeDays } from "../utils/format";
@@ -22,16 +22,26 @@ export default function NotificationsDropdown() {
   const [open, setOpen] = useState(false);
   const [notifications, setNotifications] = useState([]);
   const [loaded, setLoaded] = useState(false);
+  const [loadError, setLoadError] = useState(false);
+  const [actionError, setActionError] = useState("");
   const ref = useRef(null);
   const unreadCount = notifications.filter((n) => !n.isRead).length;
 
-  useEffect(() => {
-    notificationService
-      .list()
-      .then(setNotifications)
-      .catch(() => setNotifications([]))
-      .finally(() => setLoaded(true));
+  const loadNotifications = useCallback(async () => {
+    setLoaded(false);
+    try {
+      setNotifications(await notificationService.list());
+      setLoadError(false);
+    } catch {
+      setLoadError(true);
+    } finally {
+      setLoaded(true);
+    }
   }, []);
+
+  useEffect(() => {
+    loadNotifications();
+  }, [loadNotifications]);
 
   useEffect(() => {
     function handleClickOutside(e) {
@@ -43,11 +53,13 @@ export default function NotificationsDropdown() {
 
   const handleOpenNotification = async (n) => {
     if (!n.isRead) {
+      setActionError("");
       setNotifications((prev) => prev.map((x) => (x.id === n.id ? { ...x, isRead: true } : x)));
       try {
         await notificationService.markAsRead(n.id);
       } catch {
-        // Non-blocking: if this fails, the badge simply stays until refresh.
+        setNotifications((prev) => prev.map((x) => (x.id === n.id ? { ...x, isRead: false } : x)));
+        setActionError("Impossible de marquer cette notification comme lue. Réessayez.");
       }
     }
   };
@@ -80,19 +92,28 @@ export default function NotificationsDropdown() {
             )}
           </div>
           <div className="max-h-80 overflow-y-auto">
+            {!loaded && (
+              <p className="px-3 py-6 text-center text-sm text-ink-500">Chargement des notifications…</p>
+            )}
+            {loaded && loadError && (
+              <div className="px-3 py-5 text-center">
+                <p className="text-sm text-danger-600" role="alert">Impossible de charger les notifications.</p>
+                <button
+                  onClick={loadNotifications}
+                  className="mt-2 text-sm font-medium text-primary-700 hover:text-primary-900"
+                >
+                  Réessayer
+                </button>
+              </div>
+            )}
+            {actionError && <p className="px-3 py-2 text-sm text-danger-600" role="alert">{actionError}</p>}
             {loaded && notifications.length === 0 && (
-              <p className="px-3 py-6 text-center text-sm text-ink-500">Aucune notification.</p>
+              !loadError && <p className="px-3 py-6 text-center text-sm text-ink-500">Aucune notification.</p>
             )}
             {notifications.map((n) => {
               const Icon = ICONS[n.type] || Bell;
-              return (
-                <button
-                  key={n.id}
-                  onClick={() => handleOpenNotification(n)}
-                  className={`flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-mist ${
-                    !n.isRead ? "bg-primary-50/60" : ""
-                  }`}
-                >
+              const content = (
+                <>
                   <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary-100 text-primary-700">
                     <Icon size={15} />
                   </span>
@@ -100,6 +121,22 @@ export default function NotificationsDropdown() {
                     <p className="text-sm leading-snug text-ink-900">{n.message}</p>
                     <p className="mt-0.5 text-xs text-ink-300">{relativeTime(n.createdAt)}</p>
                   </div>
+                </>
+              );
+              const className = `flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left ${
+                n.isRead ? "" : "bg-primary-50/60 transition-colors hover:bg-mist"
+              }`;
+
+              return n.isRead ? (
+                <div key={n.id} className={className}>{content}</div>
+              ) : (
+                <button
+                  key={n.id}
+                  onClick={() => handleOpenNotification(n)}
+                  aria-label={`Marquer comme lue : ${n.message}`}
+                  className={className}
+                >
+                  {content}
                 </button>
               );
             })}

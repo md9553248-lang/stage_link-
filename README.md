@@ -21,6 +21,7 @@ Plateforme web qui met en relation les **étudiants** sénégalais et les **entr
 - Candidatures, demandes spontanées et réponse aux propositions d'entretien
 - Générateur de CV en PDF, avec trois modèles
 - Messagerie avec les entreprises, rattachée à chaque candidature
+- Préparation aux entretiens : questions fréquentes et par domaine, simulations, auto-évaluation et historique
 
 **Entreprises**
 - Publication et gestion des offres
@@ -31,6 +32,7 @@ Plateforme web qui met en relation les **étudiants** sénégalais et les **entr
 **Administration**
 - Gestion des utilisateurs et des offres
 - Vérification des entreprises à partir de leurs documents
+- Gestion des questions de préparation aux entretiens
 - Statistiques
 
 **Comptes et sécurité**
@@ -65,6 +67,7 @@ npm install
 cp .env.example .env      # puis modifier .env (voir Configuration)
 npm run db:migrate        # crée les tables
 node src/seeders/domainSeeder.js   # ajoute les domaines et compétences
+npm run db:seed:interview          # ajoute les premières questions de préparation
 npm run dev
 ```
 
@@ -116,7 +119,8 @@ ADMIN_EMAIL=admin@exemple.sn ADMIN_PASSWORD='un-mot-de-passe-solide' npm run adm
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` | Envoi des e-mails | vide en développement |
 | `MAIL_FROM` | Expéditeur des e-mails | |
 
-> Le fichier `.env.example` est réglé sur PostgreSQL : pour MySQL, changez `DB_DIALECT` et `DB_PORT`.
+Le fichier `backend/.env.example` correspond à cette configuration MySQL.
+Pour PostgreSQL, définissez `DB_DIALECT=postgres` et `DB_PORT=5432`.
 
 Pour générer `JWT_SECRET` :
 
@@ -165,6 +169,8 @@ VITE_API_URL=http://localhost:5000/api/v1
 | `backend` | `npm start` | Serveur simple |
 | `backend` | `npm run db:migrate` | Crée les tables et colonnes manquantes |
 | `backend` | `npm run admin:create` | Crée un administrateur |
+| `backend` | `npm run db:seed:interview` | Ajoute les premières questions de préparation aux entretiens |
+| `backend` | `npm run test:phase11` | Vérifie l'espace entreprise et ses tables |
 | `stagelink-senegal` | `npm run dev` | Frontend en développement |
 | `stagelink-senegal` | `npm run build` | Version de production dans `dist/` |
 | `stagelink-senegal` | `npm run lint` | Analyse du code |

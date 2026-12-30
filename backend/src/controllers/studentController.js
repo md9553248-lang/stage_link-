@@ -1,6 +1,3 @@
-const fs = require("fs");
-const path = require("path");
-const { UPLOADS_ROOT } = require("../config/upload");
 const { sequelize, User, Application } = require("../models");
 const asyncHandler = require("../utils/asyncHandler");
 const sendSuccess = require("../utils/sendSuccess");
@@ -12,8 +9,9 @@ const {
 const { ROLES } = require("../utils/constants");
 const { canAccessCv, sendCv } = require("../utils/cvAccess");
 const {
-  getOwnedProfile, getFullProfile, recomputeCompletion, deleteUploadedFile, FULL_INCLUDE,
+  getOwnedProfile, getFullProfile, recomputeCompletion, FULL_INCLUDE,
 } = require("../services/studentProfileService");
+const { deleteUploadedFile } = require("../utils/uploadFiles");
 
 const EDITABLE_FIELDS = [
   "firstName", "lastName", "phone", "professionalTitle", "school", "program",
@@ -29,6 +27,7 @@ const EDITABLE_FIELDS = [
 const getStudent = asyncHandler(async (req, res) => {
   const profile = await getFullProfile(req.params.id);
   const publicProfile = profile.toJSON();
+  delete publicProfile.userId;
   delete publicProfile.phone;
   delete publicProfile.dateOfBirth;
   if (!(await canAccessCv(req.user, profile))) {
@@ -65,10 +64,7 @@ const deleteStudent = asyncHandler(async (req, res) => {
   });
 
   // Après la base : si la suppression échoue, aucun fichier n'est perdu.
-  for (const url of new Set(files)) {
-    const folder = url.includes("/cvs/") ? "cvs" : "profiles";
-    await fs.promises.rm(path.join(UPLOADS_ROOT, folder, path.basename(url)), { force: true }).catch(() => {});
-  }
+  for (const url of new Set(files)) await deleteUploadedFile(url);
 
   return sendSuccess(res, { message: "Compte supprimé" });
 });
@@ -212,12 +208,17 @@ const uploadCv = asyncHandler(async (req, res) => {
   const profile = await getOwnedProfile(req.params.id, req.user);
   if (!req.file) throw ApiError.badRequest("No file uploaded");
 
-  if (profile.cvUrl) deleteUploadedFile(profile.cvUrl);
-
+  const previousUrl = profile.cvUrl;
   profile.cvUrl = `/uploads/cvs/${req.file.filename}`;
   profile.cvFileName = req.file.originalname;
   profile.cvUploadedAt = new Date();
-  await profile.save();
+  try {
+    await profile.save();
+  } catch (error) {
+    await deleteUploadedFile(profile.cvUrl);
+    throw error;
+  }
+  if (previousUrl) await deleteUploadedFile(previousUrl);
   await recomputeCompletion(profile.id);
 
   return sendSuccess(res, { message: "CV uploaded", data: profile });
@@ -225,12 +226,12 @@ const uploadCv = asyncHandler(async (req, res) => {
 
 const deleteCv = asyncHandler(async (req, res) => {
   const profile = await getOwnedProfile(req.params.id, req.user);
-  if (profile.cvUrl) deleteUploadedFile(profile.cvUrl);
-
+  const previousUrl = profile.cvUrl;
   profile.cvUrl = null;
   profile.cvFileName = null;
   profile.cvUploadedAt = null;
   await profile.save();
+  if (previousUrl) await deleteUploadedFile(previousUrl);
   await recomputeCompletion(profile.id);
 
   return sendSuccess(res, { message: "CV removed", data: profile });
@@ -240,11 +241,16 @@ const uploadPhoto = asyncHandler(async (req, res) => {
   const profile = await getOwnedProfile(req.params.id, req.user);
   if (!req.file) throw ApiError.badRequest("No file uploaded");
 
-  if (profile.photoUrl) deleteUploadedFile(profile.photoUrl);
-
+  const previousUrl = profile.photoUrl;
   profile.photoUrl = `/uploads/profiles/${req.file.filename}`;
   profile.photoFileName = req.file.originalname;
-  await profile.save();
+  try {
+    await profile.save();
+  } catch (error) {
+    await deleteUploadedFile(profile.photoUrl);
+    throw error;
+  }
+  if (previousUrl) await deleteUploadedFile(previousUrl);
   await recomputeCompletion(profile.id);
 
   return sendSuccess(res, { message: "Photo uploaded", data: profile });
@@ -252,11 +258,11 @@ const uploadPhoto = asyncHandler(async (req, res) => {
 
 const deletePhoto = asyncHandler(async (req, res) => {
   const profile = await getOwnedProfile(req.params.id, req.user);
-  if (profile.photoUrl) deleteUploadedFile(profile.photoUrl);
-
+  const previousUrl = profile.photoUrl;
   profile.photoUrl = null;
   profile.photoFileName = null;
   await profile.save();
+  if (previousUrl) await deleteUploadedFile(previousUrl);
   await recomputeCompletion(profile.id);
 
   return sendSuccess(res, { message: "Photo removed", data: profile });

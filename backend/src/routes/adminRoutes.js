@@ -8,6 +8,7 @@ const adminUserController = require("../controllers/adminUserController");
 const adminDirectoryController = require("../controllers/adminDirectoryController");
 const adminVerificationController = require("../controllers/adminVerificationController");
 const adminInternshipController = require("../controllers/adminInternshipController");
+const adminInterviewQuestionController = require("../controllers/adminInterviewQuestionController");
 const {
   adminUserListValidator,
   adminUserIdValidator,
@@ -19,6 +20,12 @@ const {
   adminInternshipListValidator,
   adminInternshipStatusValidator,
 } = require("../utils/validators/adminValidators");
+const {
+  adminQuestionListValidator,
+  adminQuestionValidator,
+  questionActiveValidator,
+  questionIdValidator,
+} = require("../utils/validators/interviewPrepValidators");
 
 router.use(authMiddleware, roleMiddleware(ROLES.ADMIN));
 
@@ -41,6 +48,31 @@ router.patch(
   adminVerificationReviewValidator,
   validateRequest,
   adminReviewVerification
+);
+router.get(
+  "/interview-questions",
+  adminQuestionListValidator,
+  validateRequest,
+  adminInterviewQuestionController.list
+);
+router.post(
+  "/interview-questions",
+  adminQuestionValidator,
+  validateRequest,
+  adminInterviewQuestionController.create
+);
+router.put(
+  "/interview-questions/:id",
+  questionIdValidator,
+  adminQuestionValidator,
+  validateRequest,
+  adminInterviewQuestionController.update
+);
+router.patch(
+  "/interview-questions/:id/active",
+  questionActiveValidator,
+  validateRequest,
+  adminInterviewQuestionController.setActive
 );
 
 module.exports = router;

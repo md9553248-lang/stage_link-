@@ -65,8 +65,8 @@ premier test de `/api/health`) — mais toute route touchant la base
 | `PORT` | Port d'écoute | `5000` |
 | `API_PREFIX` | Préfixe de toutes les routes API | `/api/v1` |
 | `CLIENT_URL` | URL autorisée par CORS (frontend React) | `http://localhost:5173` |
-| `DB_DIALECT` | `postgres` ou `mysql` | `postgres` |
-| `DB_HOST` / `DB_PORT` | Hôte/port de la base | `localhost` / `5432` |
+| `DB_DIALECT` | `mysql` ou `postgres` | `mysql` |
+| `DB_HOST` / `DB_PORT` | Hôte/port de la base | `localhost` / `3306` |
 | `DB_NAME` / `DB_USER` / `DB_PASSWORD` | Identifiants de connexion | — |
 | `DB_SYNC` | `true` pour synchroniser le schéma au démarrage (dev uniquement) | `false` |
 | `JWT_SECRET` | Secret de signature des tokens — **jamais** commité | (long secret aléatoire) |
@@ -75,6 +75,9 @@ premier test de `/api/health`) — mais toute route touchant la base
 | `RATE_LIMIT_WINDOW_MINUTES` / `RATE_LIMIT_MAX_REQUESTS` | Anti-abus | `15` / `200` |
 
 Voir `.env.example` pour un modèle complet.
+
+Pour PostgreSQL, définissez `DB_DIALECT=postgres` et utilisez son port
+habituel (`5432`) si `DB_PORT` n'est pas défini.
 
 ### Créer un ADMIN de développement
 
@@ -248,8 +251,37 @@ dupliquer la logique de liste/pagination.
 Les identifiants d’attestation et les données affichées dans le PDF sont des
 instantanés. Une attestation révoquée ne peut pas être modifiée ni réactivée ;
 une nouvelle attestation peut être délivrée pour la candidature. La page
-publique n’affiche que l’étudiant, l’entreprise, le poste, les dates, l’identifiant,
-la date de délivrance et l’état de validité.
+publique n’affiche que l’étudiant, l’entreprise, le poste, les dates du stage,
+l’identifiant public et l’état de validité.
+
+### Préparation aux entretiens (`/interview-prep`) — STUDENT uniquement
+| Méthode | Route | Description |
+|---|---|---|
+| GET | `/interview-prep/questions?domainId=` | Questions fréquentes et, si demandé, questions actives du domaine |
+| POST | `/interview-prep/sessions` | Démarrer une simulation générale ou par domaine |
+| GET | `/interview-prep/sessions` | Historique paginé des simulations de l'étudiant connecté |
+| GET | `/interview-prep/sessions/:sessionId` | Détail, réponses, auto-évaluation et pistes de progression d'une session personnelle |
+| PUT | `/interview-prep/sessions/:sessionId/answers/:answerId` | Enregistrer une réponse ; la modifier réinitialise son auto-évaluation |
+| PUT | `/interview-prep/sessions/:sessionId/self-assessment` | Enregistrer les notes de 1 à 5 sur les cinq réponses |
+| PATCH | `/interview-prep/sessions/:sessionId/complete` | Terminer après avoir répondu et évalué chaque question |
+
+Une simulation comporte cinq questions : cinq questions fréquentes, ou une
+question du domaine choisi et quatre questions fréquentes. Les sessions et
+leurs questions/conseils restent des instantanés. Les pistes de progression
+sont calculées uniquement à partir des notes que l'étudiant s'attribue
+(critère inférieur à 3/5) ; aucun modèle d'IA ni correction automatique n'est utilisé.
+
+### Banque de questions (`/admin/interview-questions`) — ADMIN uniquement
+| Méthode | Route | Description |
+|---|---|---|
+| GET | `/admin/interview-questions` | Recherche et filtre par type, domaine et statut |
+| POST | `/admin/interview-questions` | Créer une question fréquente ou liée à un domaine |
+| PUT | `/admin/interview-questions/:id` | Modifier la question et son conseil |
+| PATCH | `/admin/interview-questions/:id/active` | Activer/désactiver sans supprimer l'historique étudiant |
+
+Après `npm run db:migrate` et le chargement des domaines, la première série
+peut être chargée sans doublons avec `npm run db:seed:interview`. Les questions
+et conseils restent modifiables par l'administration.
 
 ### Favoris (`/favorites`) — STUDENT uniquement
 | Méthode | Route | Description |
@@ -434,6 +466,11 @@ notes et l'irréversibilité des décisions finales.
 Le test API ciblé de la phase 8 se lance avec `npm run test:phase8`. Il vérifie
 la vérification de l'entreprise, les rôles, l'accès aux candidatures acceptées,
 le PDF, la confidentialité publique du motif de révocation et la réémission.
+
+Le test API ciblé de la phase 6 se lance après `npm run db:migrate` avec
+`npm run test:phase6`. Il couvre la gestion ADMIN, l'isolation des sessions,
+les instantanés de questions, l'enregistrement séquentiel des réponses,
+l'auto-évaluation, les pistes de progression et le verrouillage des sessions terminées.
 
 L'ensemble du parcours suivant a été testé de bout en bout avant livraison
 (base de test locale, résultats tous conformes) :

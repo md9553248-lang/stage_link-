@@ -45,11 +45,16 @@ export function AuthProvider({ children }) {
   const login = useCallback(async (credentials) => {
     const { token, user } = await authService.login(credentials);
     tokenStorage.set(token);
-    setUser(user);
-    const me = await authService.getMe();
-    setProfile(me.profile);
-    return user;
-  }, []);
+    try {
+      const me = await authService.getMe();
+      setUser(user);
+      setProfile(me.profile);
+      return user;
+    } catch (error) {
+      clearSession();
+      throw error;
+    }
+  }, [clearSession]);
 
   const register = useCallback(async (payload) => {
     const { token, user, profile } = await authService.register(payload);

@@ -5,7 +5,8 @@ const { CvSetting } = require("../models");
 const asyncHandler = require("../utils/asyncHandler");
 const sendSuccess = require("../utils/sendSuccess");
 const { UPLOADS_ROOT } = require("../config/upload");
-const { recomputeCompletion, deleteUploadedFile } = require("../services/studentProfileService");
+const { recomputeCompletion } = require("../services/studentProfileService");
+const { deleteUploadedFile } = require("../utils/uploadFiles");
 const { SECTIONS, cleanOptions, loadProfile, loadOptions, buildCv, warnings } = require("../services/cv/cvData");
 const { renderToBuffer } = require("../services/cv/renderCv");
 
@@ -67,9 +68,14 @@ const useCv = asyncHandler(async (req, res) => {
   await fs.promises.writeFile(path.join(UPLOADS_ROOT, "cvs", name), await renderToBuffer(cv));
 
   const previous = profile.cvUrl;
-  await profile.update({ cvUrl: `/uploads/cvs/${name}`, cvFileName: fileName(cv), cvUploadedAt: new Date() });
+  try {
+    await profile.update({ cvUrl: `/uploads/cvs/${name}`, cvFileName: fileName(cv), cvUploadedAt: new Date() });
+  } catch (error) {
+    await deleteUploadedFile(`/uploads/cvs/${name}`);
+    throw error;
+  }
   // L'ancien fichier n'est effacé qu'une fois le nouveau enregistré.
-  if (previous) deleteUploadedFile(previous);
+  if (previous) await deleteUploadedFile(previous);
   await CvSetting.upsert({ studentId: profile.id, options });
   await recomputeCompletion(profile.id);
   return sendSuccess(res, { message: "Ce CV sera joint à vos prochaines candidatures.", data: { fileName: fileName(cv) } });

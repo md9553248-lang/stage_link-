@@ -3,6 +3,7 @@ const sendSuccess = require("../utils/sendSuccess");
 const ApiError = require("../utils/ApiError");
 const { Favorite, Internship, StudentProfile, CompanyProfile } = require("../models");
 const { ROLES } = require("../utils/constants");
+const COMPANY_PUBLIC_ATTRIBUTES = require("../utils/companyPublicAttributes");
 
 async function requireStudentProfile(req) {
   if (req.user.role !== ROLES.STUDENT) throw ApiError.forbidden("Only students can manage favorites");
@@ -34,7 +35,11 @@ const listFavorites = asyncHandler(async (req, res) => {
 
   const favorites = await Favorite.findAll({
     where: { studentId: studentProfile.id },
-    include: [{ model: Internship, as: "internship", include: [{ model: CompanyProfile, as: "company" }] }],
+    include: [{
+      model: Internship,
+      as: "internship",
+      include: [{ model: CompanyProfile, as: "company", attributes: COMPANY_PUBLIC_ATTRIBUTES }],
+    }],
     order: [["createdAt", "DESC"]],
   });
 

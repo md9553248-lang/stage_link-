@@ -5,14 +5,21 @@ const { NOTIFICATION_TYPES } = require("../utils/constants");
 // goes through here so the timeline (ApplicationStatusHistory) and the
 // notification that follows from it never drift out of sync with each
 // other. Called by every controller action that mutates an application.
-async function recordEvent(application, eventStatus, note = null, changedByUserId = null, previousStatus = null) {
+async function recordEvent(
+  application,
+  eventStatus,
+  note = null,
+  changedByUserId = null,
+  previousStatus = null,
+  transaction = null
+) {
   await ApplicationStatusHistory.create({
     applicationId: application.id,
     status: eventStatus,
     previousStatus,
     changedByUserId,
     note,
-  });
+  }, transaction ? { transaction } : undefined);
 }
 
 const STUDENT_NOTIFICATION_BY_EVENT = {
@@ -27,11 +34,11 @@ const STUDENT_NOTIFICATION_BY_EVENT = {
   REJECTED: { type: NOTIFICATION_TYPES.APPLICATION_REJECTED, message: (a) => `Votre ${a.label} auprès de ${a.companyName} a été refusée.` },
 };
 
-async function notifyStudentOfEvent(application, eventStatus, companyName, detail = null) {
+async function notifyStudentOfEvent(application, eventStatus, companyName, detail = null, transaction = null) {
   const config = STUDENT_NOTIFICATION_BY_EVENT[eventStatus];
   if (!config) return;
 
-  const studentProfile = await StudentProfile.findByPk(application.studentId);
+  const studentProfile = await StudentProfile.findByPk(application.studentId, { transaction });
   if (!studentProfile) return;
 
   const label = application.type === "SPONTANEOUS_REQUEST" ? "demande de stage" : "candidature";
@@ -40,7 +47,7 @@ async function notifyStudentOfEvent(application, eventStatus, companyName, detai
     type: config.type,
     message: config.message({ companyName: companyName || "l'entreprise", label, detail }),
     relatedId: application.id,
-  });
+  }, transaction ? { transaction } : undefined);
 }
 
 module.exports = { recordEvent, notifyStudentOfEvent };

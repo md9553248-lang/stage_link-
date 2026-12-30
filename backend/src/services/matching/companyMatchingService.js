@@ -4,6 +4,7 @@ const { calculateMatch } = require("./matchingService");
 
 function sanitizeStudent(student) {
   const plain = student.toJSON();
+  delete plain.userId;
   delete plain.phone;
   delete plain.dateOfBirth;
   return plain;

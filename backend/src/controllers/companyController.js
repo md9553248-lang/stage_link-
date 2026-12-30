@@ -1,11 +1,10 @@
-const fs = require("fs");
-const path = require("path");
 const asyncHandler = require("../utils/asyncHandler");
 const sendSuccess = require("../utils/sendSuccess");
 const ApiError = require("../utils/ApiError");
 const { CompanyProfile, CompanyLocation, Domain, CompanyDomain, Internship, CompanyMember } = require("../models");
 const { ROLES, INTERNSHIP_STATUSES } = require("../utils/constants");
-const { UPLOADS_ROOT } = require("../config/upload");
+const COMPANY_PUBLIC_ATTRIBUTES = require("../utils/companyPublicAttributes");
+const { deleteUploadedFile } = require("../utils/uploadFiles");
 
 function slugify(text) {
   return text
@@ -60,9 +59,10 @@ const getCompany = asyncHandler(async (req, res) => {
 
   const company = await CompanyProfile.findOne({
     where,
+    attributes: COMPANY_PUBLIC_ATTRIBUTES,
     include: [
-      { model: CompanyLocation, as: "locations" },
-      { model: Domain, as: "domains", through: { attributes: [] } },
+      { model: CompanyLocation, as: "locations", attributes: ["id", "city", "region", "country", "isHeadquarters"] },
+      { model: Domain, as: "domains", attributes: ["id", "name", "slug", "icon"], through: { attributes: [] } },
     ],
   });
 
@@ -132,15 +132,15 @@ const uploadLogo = asyncHandler(async (req, res) => {
   const company = await resolveUserCompany(req);
   if (!req.file) throw ApiError.badRequest("Aucun fichier image fourni");
 
-  // Remove old logo if exists
-  if (company.logoUrl && company.logoUrl.startsWith("/uploads/logos/")) {
-    const oldFileName = path.basename(company.logoUrl);
-    const oldPath = path.join(UPLOADS_ROOT, "logos", oldFileName);
-    fs.unlink(oldPath, () => {});
-  }
-
+  const previousUrl = company.logoUrl;
   company.logoUrl = `/uploads/logos/${req.file.filename}`;
-  await company.save();
+  try {
+    await company.save();
+  } catch (error) {
+    await deleteUploadedFile(company.logoUrl);
+    throw error;
+  }
+  if (previousUrl?.startsWith("/uploads/logos/")) await deleteUploadedFile(previousUrl, "logos");
 
   return sendSuccess(res, { message: "Logo mis à jour", data: { logoUrl: company.logoUrl } });
 });
@@ -149,14 +149,10 @@ const uploadLogo = asyncHandler(async (req, res) => {
 const deleteLogo = asyncHandler(async (req, res) => {
   const company = await resolveUserCompany(req);
 
-  if (company.logoUrl && company.logoUrl.startsWith("/uploads/logos/")) {
-    const oldFileName = path.basename(company.logoUrl);
-    const oldPath = path.join(UPLOADS_ROOT, "logos", oldFileName);
-    fs.unlink(oldPath, () => {});
-  }
-
+  const previousUrl = company.logoUrl;
   company.logoUrl = null;
   await company.save();
+  if (previousUrl?.startsWith("/uploads/logos/")) await deleteUploadedFile(previousUrl, "logos");
 
   return sendSuccess(res, { message: "Logo supprimé" });
 });

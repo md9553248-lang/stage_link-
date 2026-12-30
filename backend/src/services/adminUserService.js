@@ -1,7 +1,9 @@
 const { Op } = require("sequelize");
 const { User, StudentProfile, CompanyProfile } = require("../models");
+const env = require("../config/env");
 
 const USER_ATTRIBUTES = ["id", "email", "role", "isActive", "lastLoginAt", "createdAt", "updatedAt"];
+const textSearchOp = env.db.dialect === "postgres" ? Op.iLike : Op.like;
 
 const PROFILE_INCLUDES = [
   {
@@ -24,10 +26,10 @@ function buildUserWhere({ search, role, isActive }) {
   if (isActive !== undefined) where.isActive = isActive;
   if (search) {
     where[Op.or] = [
-      { email: { [Op.iLike]: `%${search}%` } },
-      { "$studentProfile.first_name$": { [Op.iLike]: `%${search}%` } },
-      { "$studentProfile.last_name$": { [Op.iLike]: `%${search}%` } },
-      { "$companyProfile.name$": { [Op.iLike]: `%${search}%` } },
+      { email: { [textSearchOp]: `%${search}%` } },
+      { "$studentProfile.first_name$": { [textSearchOp]: `%${search}%` } },
+      { "$studentProfile.last_name$": { [textSearchOp]: `%${search}%` } },
+      { "$companyProfile.name$": { [textSearchOp]: `%${search}%` } },
     ];
   }
   return where;

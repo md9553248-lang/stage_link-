@@ -23,6 +23,8 @@ export default function Button({
   icon: Icon,
   iconPosition = "left",
   loading = false,
+  disabled = false,
+  type,
   fullWidth = false,
   className = "",
   children,
@@ -33,8 +35,10 @@ export default function Button({
       className={`inline-flex items-center justify-center rounded-full font-medium
         transition duration-150 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed
         ${VARIANTS[variant]} ${SIZES[size]} ${fullWidth ? "w-full" : ""} ${className}`}
-      disabled={loading || props.disabled}
       {...props}
+      {...(Component === "button"
+        ? { type: type || "button", disabled: loading || disabled }
+        : {})}
     >
       {loading && <Loader2 size={16} className="animate-spin" />}
       {!loading && Icon && iconPosition === "left" && <Icon size={16} />}

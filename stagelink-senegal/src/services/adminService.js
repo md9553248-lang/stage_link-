@@ -15,3 +15,7 @@ export const getVerification = (id) => api.get(`/admin/verifications/${id}`).the
 export const updateUserStatus = (id, isActive) => api.patch(`/admin/users/${id}/status`, { isActive }).then((res) => res.data.data);
 export const updateInternshipStatus = (id, status) => api.patch(`/admin/internships/${id}/status`, { status }).then((res) => res.data.data);
 export const reviewVerification = (id, status, rejectionReason) => api.patch(`/admin/verifications/${id}/review`, { status, rejectionReason }).then((res) => res.data.data);
+export const getInterviewQuestions = (params) => list("/admin/interview-questions", params);
+export const createInterviewQuestion = (payload) => api.post("/admin/interview-questions", payload).then((res) => res.data.data);
+export const updateInterviewQuestion = (id, payload) => api.put(`/admin/interview-questions/${id}`, payload).then((res) => res.data.data);
+export const setInterviewQuestionActive = (id, isActive) => api.patch(`/admin/interview-questions/${id}/active`, { isActive }).then((res) => res.data.data);

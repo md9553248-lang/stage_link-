@@ -5,6 +5,7 @@ const { Op } = require("sequelize");
 const {
   Application, ApplicationNote, Internship, StudentProfile, StudentSkill, CompanyProfile,
   ApplicationStatusHistory, User,
+  sequelize,
 } = require("../models");
 const { ROLES, APPLICATION_STATUSES, APPLICATION_TYPES, NOTIFICATION_TYPES, INTERVIEW_RESPONSES, INTERNSHIP_STATUSES } = require("../utils/constants");
 const { calculateMatch } = require("../services/matching/matchingService");
@@ -14,10 +15,20 @@ const { Notification } = require("../models");
 
 const { getCompanyContext, canRecruit } = require("../utils/companyContext");
 const { sendCv } = require("../utils/cvAccess");
+const COMPANY_PUBLIC_ATTRIBUTES = require("../utils/companyPublicAttributes");
 
-const STUDENT_INCLUDE = { model: StudentProfile, as: "student", include: FULL_INCLUDE };
-const INTERNSHIP_INCLUDE = { model: Internship, as: "internship", include: [{ model: CompanyProfile, as: "company" }] };
-const COMPANY_INCLUDE = { model: CompanyProfile, as: "company" };
+const STUDENT_INCLUDE = {
+  model: StudentProfile,
+  as: "student",
+  attributes: { exclude: ["userId", "dateOfBirth"] },
+  include: FULL_INCLUDE,
+};
+const INTERNSHIP_INCLUDE = {
+  model: Internship,
+  as: "internship",
+  include: [{ model: CompanyProfile, as: "company", attributes: COMPANY_PUBLIC_ATTRIBUTES }],
+};
+const COMPANY_INCLUDE = { model: CompanyProfile, as: "company", attributes: COMPANY_PUBLIC_ATTRIBUTES };
 const HISTORY_INCLUDE = {
   model: ApplicationStatusHistory,
   as: "statusHistory",
@@ -54,7 +65,7 @@ const createApplication = asyncHandler(async (req, res) => {
   const studentProfile = await StudentProfile.findOne({ where: { userId: req.user.id } });
   if (!studentProfile) throw ApiError.badRequest("Complete your student profile before applying");
 
-  const { internshipId, coverLetter, message, useProfileCv } = req.body;
+  const { internshipId, coverLetter, message } = req.body;
   const cvUrl = studentProfile.cvUrl;
 
   if (internshipId) {
@@ -71,30 +82,36 @@ const createApplication = asyncHandler(async (req, res) => {
       throw ApiError.badRequest("La date limite de candidature est dépassée");
     }
 
-    const existing = await Application.findOne({ where: { studentId: studentProfile.id, internshipId } });
-    if (existing) throw ApiError.conflict("You have already applied to this internship");
-
-    const application = await Application.create({
-      studentId: studentProfile.id,
-      companyId: internship.companyId,
-      internshipId,
-      type: APPLICATION_TYPES.JOB_OFFER,
-      cvUrl,
-      coverLetter,
-      message,
-      status: APPLICATION_STATUSES.PENDING,
-    });
-    await recordEvent(application, "CREATED", "Candidature envoyée", req.user.id);
-
-    const company = await CompanyProfile.findByPk(internship.companyId);
-    if (company) {
-      await Notification.create({
-        userId: company.userId,
-        type: NOTIFICATION_TYPES.NEW_APPLICATION,
-        message: `Nouvelle candidature reçue pour ${internship.title}.`,
-        relatedId: application.id,
+    const application = await sequelize.transaction(async (transaction) => {
+      const existing = await Application.findOne({
+        where: { studentId: studentProfile.id, internshipId },
+        transaction,
       });
-    }
+      if (existing) throw ApiError.conflict("You have already applied to this internship");
+
+      const created = await Application.create({
+        studentId: studentProfile.id,
+        companyId: internship.companyId,
+        internshipId,
+        type: APPLICATION_TYPES.JOB_OFFER,
+        cvUrl,
+        coverLetter,
+        message,
+        status: APPLICATION_STATUSES.PENDING,
+      }, { transaction });
+      await recordEvent(created, "CREATED", "Candidature envoyée", req.user.id, null, transaction);
+
+      const company = await CompanyProfile.findByPk(internship.companyId, { transaction });
+      if (company) {
+        await Notification.create({
+          userId: company.userId,
+          type: NOTIFICATION_TYPES.NEW_APPLICATION,
+          message: `Nouvelle candidature reçue pour ${internship.title}.`,
+          relatedId: created.id,
+        }, { transaction });
+      }
+      return created;
+    });
 
     return sendSuccess(res, { statusCode: 201, message: "Application submitted", data: application });
   }
@@ -114,43 +131,51 @@ const createSpontaneousRequest = asyncHandler(async (req, res) => {
 
   // A student can't have two active spontaneous requests to the same
   // company at once (rejected/withdrawn ones don't block a new attempt).
-  const activeExisting = await Application.findOne({
-    where: {
-      studentId: studentProfile.id,
-      companyId: company.id,
-      type: APPLICATION_TYPES.SPONTANEOUS_REQUEST,
-      status: [
-        APPLICATION_STATUSES.PENDING,
-        APPLICATION_STATUSES.REVIEWING,
-        APPLICATION_STATUSES.PRESELECTED,
-        APPLICATION_STATUSES.INTERVIEW,
-      ],
-    },
-  });
-  if (activeExisting) throw ApiError.conflict("You already have an active request with this company");
-
   const {
     desiredPosition, desiredDomain, desiredType, desiredStartDate, desiredDuration, desiredWorkMode,
-    coverLetter, message, useProfileCv,
+    coverLetter, message,
   } = req.body;
   const cvUrl = studentProfile.cvUrl;
 
-  const application = await Application.create({
-    studentId: studentProfile.id,
-    companyId: company.id,
-    internshipId: null,
-    type: APPLICATION_TYPES.SPONTANEOUS_REQUEST,
-    desiredPosition, desiredDomain, desiredType, desiredStartDate, desiredDuration, desiredWorkMode,
-    cvUrl, coverLetter, message,
-    status: APPLICATION_STATUSES.PENDING,
-  });
-  await recordEvent(application, "CREATED", "Demande spontanée envoyée", req.user.id);
+  const application = await sequelize.transaction(async (transaction) => {
+    await StudentProfile.findByPk(studentProfile.id, {
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
+    const activeExisting = await Application.findOne({
+      where: {
+        studentId: studentProfile.id,
+        companyId: company.id,
+        type: APPLICATION_TYPES.SPONTANEOUS_REQUEST,
+        status: [
+          APPLICATION_STATUSES.PENDING,
+          APPLICATION_STATUSES.REVIEWING,
+          APPLICATION_STATUSES.PRESELECTED,
+          APPLICATION_STATUSES.INTERVIEW,
+        ],
+      },
+      transaction,
+    });
+    if (activeExisting) throw ApiError.conflict("You already have an active request with this company");
 
-  await Notification.create({
-    userId: company.userId,
-    type: NOTIFICATION_TYPES.NEW_SPONTANEOUS_REQUEST,
-    message: `Nouvelle demande de stage spontanée reçue${desiredPosition ? ` pour ${desiredPosition}` : ""}.`,
-    relatedId: application.id,
+    const created = await Application.create({
+      studentId: studentProfile.id,
+      companyId: company.id,
+      internshipId: null,
+      type: APPLICATION_TYPES.SPONTANEOUS_REQUEST,
+      desiredPosition, desiredDomain, desiredType, desiredStartDate, desiredDuration, desiredWorkMode,
+      cvUrl, coverLetter, message,
+      status: APPLICATION_STATUSES.PENDING,
+    }, { transaction });
+    await recordEvent(created, "CREATED", "Demande spontanée envoyée", req.user.id, null, transaction);
+
+    await Notification.create({
+      userId: company.userId,
+      type: NOTIFICATION_TYPES.NEW_SPONTANEOUS_REQUEST,
+      message: `Nouvelle demande de stage spontanée reçue${desiredPosition ? ` pour ${desiredPosition}` : ""}.`,
+      relatedId: created.id,
+    }, { transaction });
+    return created;
   });
 
   return sendSuccess(res, { statusCode: 201, message: "Spontaneous request sent", data: application });
@@ -241,13 +266,24 @@ const getApplication = asyncHandler(async (req, res) => {
   });
   if (!application) throw ApiError.notFound("Application not found");
 
-  await assertApplicationAccess(req, application);
+  const access = await assertApplicationAccess(req, application);
 
-  if (req.user.role === ROLES.COMPANY && !application.viewedAt) {
-    application.viewedAt = new Date();
-    await application.save();
-    await recordEvent(application, "VIEWED", "Demande consultée par l'entreprise", req.user.id);
-    await notifyStudentOfEvent(application, "VIEWED", application.company?.name);
+  if (req.user.role === ROLES.COMPANY && canRecruit(access) && !application.viewedAt) {
+    await sequelize.transaction(async (transaction) => {
+      const current = await Application.findByPk(application.id, {
+        transaction,
+        lock: transaction.LOCK.UPDATE,
+      });
+      if (!current) throw ApiError.notFound("Application not found");
+
+      const currentAccess = await assertApplicationAccess(req, current);
+      if (canRecruit(currentAccess) && !current.viewedAt) {
+        current.viewedAt = new Date();
+        await current.save({ transaction });
+        await recordEvent(current, "VIEWED", "Demande consultée par l'entreprise", req.user.id, null, transaction);
+        await notifyStudentOfEvent(current, "VIEWED", application.company?.name, null, transaction);
+      }
+    });
     await application.reload({ include });
   }
 
@@ -276,34 +312,38 @@ const addApplicationNote = asyncHandler(async (req, res) => {
 // ── Generic status update (kept for backward compatibility with the
 // existing frontend, which already calls PUT /applications/:id) ────
 const updateApplication = asyncHandler(async (req, res) => {
-  const application = await Application.findByPk(req.params.id, { include: [INTERNSHIP_INCLUDE, COMPANY_INCLUDE] });
-  if (!application) throw ApiError.notFound("Application not found");
-
-  if (req.user.role !== ROLES.COMPANY && req.user.role !== ROLES.ADMIN) {
-    throw ApiError.forbidden("Only the recruiting company can update an application's status");
-  }
-  await assertApplicationAccess(req, application);
-
   const { status, rejectionReason } = req.body;
-  if (status && !Object.values(APPLICATION_STATUSES).includes(status)) {
-    throw ApiError.badRequest("Invalid status value");
-  }
   if (status === APPLICATION_STATUSES.WITHDRAWN) {
     throw ApiError.badRequest("Only students can withdraw an application");
   }
 
-  const previousStatus = application.status;
-  if (["ACCEPTED", "REJECTED"].includes(previousStatus) && status && status !== previousStatus) {
-    throw ApiError.badRequest("An accepted or rejected application cannot be reopened");
-  }
-  if (status) application.status = status;
-  if (rejectionReason !== undefined) application.rejectionReason = rejectionReason;
-  await application.save();
+  const application = await sequelize.transaction(async (transaction) => {
+    const current = await Application.findByPk(req.params.id, {
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
+    if (!current) throw ApiError.notFound("Application not found");
+    if (req.user.role !== ROLES.COMPANY && req.user.role !== ROLES.ADMIN) {
+      throw ApiError.forbidden("Only the recruiting company can update an application's status");
+    }
+    await assertApplicationAccess(req, current);
 
-  if (status && status !== previousStatus) {
-    await recordEvent(application, status, rejectionReason || null, req.user.id, previousStatus);
-    await notifyStudentOfEvent(application, status, application.company?.name);
-  }
+    const previousStatus = current.status;
+    if (["ACCEPTED", "REJECTED", "WITHDRAWN"].includes(previousStatus) && status && status !== previousStatus) {
+      throw ApiError.badRequest("An accepted, rejected, or withdrawn application cannot be reopened");
+    }
+    if (status) current.status = status;
+    if (rejectionReason !== undefined) current.rejectionReason = rejectionReason;
+    await current.save({ transaction });
+
+    if (status && status !== previousStatus) {
+      const company = await CompanyProfile.findByPk(current.companyId, { transaction });
+      await recordEvent(current, status, rejectionReason || null, req.user.id, previousStatus, transaction);
+      await notifyStudentOfEvent(current, status, company?.name, null, transaction);
+    }
+    await current.reload({ include: [INTERNSHIP_INCLUDE, COMPANY_INCLUDE], transaction });
+    return current;
+  });
 
   return sendSuccess(res, { message: "Application updated", data: application });
 });
@@ -317,56 +357,77 @@ const rejectApplication = asyncHandler(async (req, res) =>
 );
 
 async function transitionStatus(req, res, newStatus, reason = null) {
-  const application = await Application.findByPk(req.params.id, { include: [COMPANY_INCLUDE] });
-  if (!application) throw ApiError.notFound("Application not found");
-  if (req.user.role !== ROLES.COMPANY && req.user.role !== ROLES.ADMIN) {
-    throw ApiError.forbidden("Only the recruiting company can update an application's status");
-  }
-  await assertApplicationAccess(req, application);
+  const application = await sequelize.transaction(async (transaction) => {
+    const current = await Application.findByPk(req.params.id, {
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
+    if (!current) throw ApiError.notFound("Application not found");
+    if (req.user.role !== ROLES.COMPANY && req.user.role !== ROLES.ADMIN) {
+      throw ApiError.forbidden("Only the recruiting company can update an application's status");
+    }
+    await assertApplicationAccess(req, current);
 
-  if (application.status === APPLICATION_STATUSES.WITHDRAWN) {
-    throw ApiError.badRequest("This application was withdrawn by the student");
-  }
+    if (current.status === APPLICATION_STATUSES.WITHDRAWN) {
+      throw ApiError.badRequest("This application was withdrawn by the student");
+    }
 
-  const previousStatus = application.status;
-  if (["ACCEPTED", "REJECTED"].includes(previousStatus) && newStatus !== previousStatus) {
-    throw ApiError.badRequest("An accepted or rejected application cannot be reopened");
-  }
-  application.status = newStatus;
-  if (reason) application.rejectionReason = reason;
-  await application.save();
+    const previousStatus = current.status;
+    if (["ACCEPTED", "REJECTED"].includes(previousStatus) && newStatus !== previousStatus) {
+      throw ApiError.badRequest("An accepted or rejected application cannot be reopened");
+    }
+    current.status = newStatus;
+    if (reason) current.rejectionReason = reason;
+    await current.save({ transaction });
 
-  if (newStatus !== previousStatus) {
-    await recordEvent(application, newStatus, reason, req.user.id, previousStatus);
-    await notifyStudentOfEvent(application, newStatus, application.company?.name);
-  }
+    if (newStatus !== previousStatus) {
+      const company = await CompanyProfile.findByPk(current.companyId, { transaction });
+      await recordEvent(current, newStatus, reason, req.user.id, previousStatus, transaction);
+      await notifyStudentOfEvent(current, newStatus, company?.name, null, transaction);
+    }
+    await current.reload({ include: [COMPANY_INCLUDE], transaction });
+    return current;
+  });
 
   return sendSuccess(res, { message: "Application updated", data: application });
 }
 
 // ── Withdraw (student-only, own application, not already accepted) ──
 const withdrawApplication = asyncHandler(async (req, res) => {
-  const application = await Application.findByPk(req.params.id);
-  if (!application) throw ApiError.notFound("Application not found");
+  const application = await sequelize.transaction(async (transaction) => {
+    const current = await Application.findByPk(req.params.id, {
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
+    if (!current) throw ApiError.notFound("Application not found");
 
-  const studentProfile = await StudentProfile.findOne({ where: { userId: req.user.id } });
-  if (!studentProfile || studentProfile.id !== application.studentId) {
-    throw ApiError.forbidden("You can only withdraw your own applications");
-  }
-  if (application.status === APPLICATION_STATUSES.ACCEPTED) {
-    throw ApiError.badRequest("An accepted application cannot be withdrawn");
-  }
-  if (application.status === APPLICATION_STATUSES.REJECTED) {
-    throw ApiError.badRequest("A rejected application cannot be withdrawn");
-  }
-  if (application.status === APPLICATION_STATUSES.WITHDRAWN) {
-    throw ApiError.badRequest("This application was already withdrawn");
-  }
+    const studentProfile = await StudentProfile.findOne({ where: { userId: req.user.id }, transaction });
+    if (!studentProfile || studentProfile.id !== current.studentId) {
+      throw ApiError.forbidden("You can only withdraw your own applications");
+    }
+    if (current.status === APPLICATION_STATUSES.ACCEPTED) {
+      throw ApiError.badRequest("An accepted application cannot be withdrawn");
+    }
+    if (current.status === APPLICATION_STATUSES.REJECTED) {
+      throw ApiError.badRequest("A rejected application cannot be withdrawn");
+    }
+    if (current.status === APPLICATION_STATUSES.WITHDRAWN) {
+      throw ApiError.badRequest("This application was already withdrawn");
+    }
 
-  const previousStatus = application.status;
-  application.status = APPLICATION_STATUSES.WITHDRAWN;
-  await application.save();
-  await recordEvent(application, APPLICATION_STATUSES.WITHDRAWN, "Retirée par l'étudiant", req.user.id, previousStatus);
+    const previousStatus = current.status;
+    current.status = APPLICATION_STATUSES.WITHDRAWN;
+    await current.save({ transaction });
+    await recordEvent(
+      current,
+      APPLICATION_STATUSES.WITHDRAWN,
+      "Retirée par l'étudiant",
+      req.user.id,
+      previousStatus,
+      transaction
+    );
+    return current;
+  });
 
   return sendSuccess(res, { message: "Application withdrawn", data: application });
 });
@@ -376,19 +437,27 @@ const withdrawApplication = asyncHandler(async (req, res) => {
 // company's first open, so this mostly matters if the frontend wants a
 // dedicated button without opening the full detail view. ──────────────
 const markViewed = asyncHandler(async (req, res) => {
-  const application = await Application.findByPk(req.params.id, { include: [COMPANY_INCLUDE] });
-  if (!application) throw ApiError.notFound("Application not found");
-  if (req.user.role !== ROLES.COMPANY && req.user.role !== ROLES.ADMIN) {
-    throw ApiError.forbidden("Only the recruiting company can mark an application as viewed");
-  }
-  await assertApplicationAccess(req, application);
+  const application = await sequelize.transaction(async (transaction) => {
+    const current = await Application.findByPk(req.params.id, {
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
+    if (!current) throw ApiError.notFound("Application not found");
+    if (req.user.role !== ROLES.COMPANY && req.user.role !== ROLES.ADMIN) {
+      throw ApiError.forbidden("Only the recruiting company can mark an application as viewed");
+    }
+    await assertApplicationAccess(req, current);
 
-  if (!application.viewedAt) {
-    application.viewedAt = new Date();
-    await application.save();
-    await recordEvent(application, "VIEWED", "Demande consultée par l'entreprise", req.user.id);
-    await notifyStudentOfEvent(application, "VIEWED", application.company?.name);
-  }
+    if (!current.viewedAt) {
+      current.viewedAt = new Date();
+      await current.save({ transaction });
+      const company = await CompanyProfile.findByPk(current.companyId, { transaction });
+      await recordEvent(current, "VIEWED", "Demande consultée par l'entreprise", req.user.id, null, transaction);
+      await notifyStudentOfEvent(current, "VIEWED", company?.name, null, transaction);
+    }
+    await current.reload({ include: [COMPANY_INCLUDE], transaction });
+    return current;
+  });
 
   return sendSuccess(res, { message: "Application marked as viewed", data: application });
 });
@@ -396,72 +465,91 @@ const markViewed = asyncHandler(async (req, res) => {
 // ── Propose an interview slot (company-only). Deliberately lightweight —
 // a date/time/mode/location/message, not a calendar system. ──────────
 const proposeInterview = asyncHandler(async (req, res) => {
-  const application = await Application.findByPk(req.params.id, { include: [COMPANY_INCLUDE] });
-  if (!application) throw ApiError.notFound("Application not found");
-  if (req.user.role !== ROLES.COMPANY && req.user.role !== ROLES.ADMIN) {
-    throw ApiError.forbidden("Only the recruiting company can propose an interview");
-  }
-  await assertApplicationAccess(req, application);
-
-  if ([APPLICATION_STATUSES.ACCEPTED, APPLICATION_STATUSES.REJECTED, APPLICATION_STATUSES.WITHDRAWN].includes(application.status)) {
-    throw ApiError.badRequest("Cannot propose an interview for an application that is already closed");
-  }
-
-  const previousStatus = application.status;
   const { date, time, mode, location, message } = req.body;
-  application.status = APPLICATION_STATUSES.INTERVIEW;
-  application.interviewDate = date || null;
-  application.interviewTime = time || null;
-  application.interviewMode = mode || null;
-  application.interviewLocation = location || null;
-  application.interviewMessage = message || null;
-  application.interviewResponse = INTERVIEW_RESPONSES.PENDING;
-  await application.save();
+  const application = await sequelize.transaction(async (transaction) => {
+    const current = await Application.findByPk(req.params.id, {
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
+    if (!current) throw ApiError.notFound("Application not found");
+    if (req.user.role !== ROLES.COMPANY && req.user.role !== ROLES.ADMIN) {
+      throw ApiError.forbidden("Only the recruiting company can propose an interview");
+    }
+    await assertApplicationAccess(req, current);
 
-  const note = [date, time].filter(Boolean).join(" à ") || null;
-  await recordEvent(application, APPLICATION_STATUSES.INTERVIEW, note, req.user.id, previousStatus);
-  await notifyStudentOfEvent(application, APPLICATION_STATUSES.INTERVIEW, application.company?.name, note);
+    if ([APPLICATION_STATUSES.ACCEPTED, APPLICATION_STATUSES.REJECTED, APPLICATION_STATUSES.WITHDRAWN].includes(current.status)) {
+      throw ApiError.badRequest("Cannot propose an interview for an application that is already closed");
+    }
+
+    const previousStatus = current.status;
+    current.status = APPLICATION_STATUSES.INTERVIEW;
+    current.interviewDate = date || null;
+    current.interviewTime = time || null;
+    current.interviewMode = mode || null;
+    current.interviewLocation = location || null;
+    current.interviewMessage = message || null;
+    current.interviewResponse = INTERVIEW_RESPONSES.PENDING;
+    await current.save({ transaction });
+
+    const note = [date, time].filter(Boolean).join(" à ") || null;
+    const company = await CompanyProfile.findByPk(current.companyId, { transaction });
+    await recordEvent(current, APPLICATION_STATUSES.INTERVIEW, note, req.user.id, previousStatus, transaction);
+    await notifyStudentOfEvent(current, APPLICATION_STATUSES.INTERVIEW, company?.name, note, transaction);
+    await current.reload({ include: [COMPANY_INCLUDE], transaction });
+    return current;
+  });
 
   return sendSuccess(res, { message: "Interview proposed", data: application });
 });
 
 // ── Student responds to a proposed interview slot ───────────────────
 const respondToInterview = asyncHandler(async (req, res) => {
-  const application = await Application.findByPk(req.params.id, { include: [COMPANY_INCLUDE] });
-  if (!application) throw ApiError.notFound("Application not found");
-
-  const studentProfile = await StudentProfile.findOne({ where: { userId: req.user.id } });
-  if (!studentProfile || studentProfile.id !== application.studentId) {
-    throw ApiError.forbidden("You can only respond to your own interview proposals");
-  }
-  if (application.status !== APPLICATION_STATUSES.INTERVIEW || !application.interviewResponse) {
-    throw ApiError.badRequest("There is no pending interview proposal on this application");
-  }
-
-  const accepted = !!req.body.accepted;
-  application.interviewResponse = accepted ? INTERVIEW_RESPONSES.ACCEPTED : INTERVIEW_RESPONSES.DECLINED;
-  await application.save();
-
-  const eventStatus = accepted ? "INTERVIEW_ACCEPTED" : "INTERVIEW_DECLINED";
-  await recordEvent(
-    application,
-    eventStatus,
-    accepted ? "Entretien accepté par l'étudiant" : "Entretien refusé par l'étudiant",
-    req.user.id,
-    application.status
-  );
-
-  const company = await CompanyProfile.findByPk(application.companyId);
-  if (company) {
-    await Notification.create({
-      userId: company.userId,
-      type: NOTIFICATION_TYPES.INTERVIEW_RESPONSE,
-      message: accepted
-        ? `L'étudiant a confirmé sa présence à l'entretien.`
-        : `L'étudiant ne pourra pas se présenter à l'entretien proposé.`,
-      relatedId: application.id,
+  const application = await sequelize.transaction(async (transaction) => {
+    const current = await Application.findByPk(req.params.id, {
+      transaction,
+      lock: transaction.LOCK.UPDATE,
     });
-  }
+    if (!current) throw ApiError.notFound("Application not found");
+
+    const studentProfile = await StudentProfile.findOne({ where: { userId: req.user.id }, transaction });
+    if (!studentProfile || studentProfile.id !== current.studentId) {
+      throw ApiError.forbidden("You can only respond to your own interview proposals");
+    }
+    if (
+      current.status !== APPLICATION_STATUSES.INTERVIEW ||
+      current.interviewResponse !== INTERVIEW_RESPONSES.PENDING
+    ) {
+      throw ApiError.badRequest("There is no pending interview proposal on this application");
+    }
+
+    const accepted = !!req.body.accepted;
+    current.interviewResponse = accepted ? INTERVIEW_RESPONSES.ACCEPTED : INTERVIEW_RESPONSES.DECLINED;
+    await current.save({ transaction });
+
+    const eventStatus = accepted ? "INTERVIEW_ACCEPTED" : "INTERVIEW_DECLINED";
+    await recordEvent(
+      current,
+      eventStatus,
+      accepted ? "Entretien accepté par l'étudiant" : "Entretien refusé par l'étudiant",
+      req.user.id,
+      current.status,
+      transaction
+    );
+
+    const company = await CompanyProfile.findByPk(current.companyId, { transaction });
+    if (company) {
+      await Notification.create({
+        userId: company.userId,
+        type: NOTIFICATION_TYPES.INTERVIEW_RESPONSE,
+        message: accepted
+          ? `L'étudiant a confirmé sa présence à l'entretien.`
+          : `L'étudiant ne pourra pas se présenter à l'entretien proposé.`,
+        relatedId: current.id,
+      }, { transaction });
+    }
+    await current.reload({ include: [COMPANY_INCLUDE], transaction });
+    return current;
+  });
 
   return sendSuccess(res, { message: "Interview response recorded", data: application });
 });

@@ -1,4 +1,4 @@
-import { LayoutDashboard, UserCircle, Search, Sparkles, FileText, Heart, Settings, MessageSquare, FileUser } from "lucide-react";
+import { LayoutDashboard, UserCircle, Search, Sparkles, FileText, Heart, Settings, MessageSquare, FileUser, BookOpen } from "lucide-react";
 import DashboardLayout from "./DashboardLayout";
 
 const ITEMS = [
@@ -9,6 +9,7 @@ const ITEMS = [
   { to: "/recommendations", label: "Recommandations", icon: Sparkles },
   { to: "/dashboard/etudiant/candidatures", label: "Mes candidatures", icon: FileText },
   { to: "/dashboard/etudiant/messages", label: "Messages", icon: MessageSquare, unread: true },
+  { to: "/dashboard/etudiant/preparation-entretiens", label: "Préparer mes entretiens", icon: BookOpen },
   { to: "/dashboard/etudiant/favoris", label: "Mes favoris", icon: Heart },
   { to: "/dashboard/etudiant/parametres", label: "Paramètres", icon: Settings },
 ];

@@ -3,6 +3,7 @@ const { Internship, CompanyProfile } = require("../../models");
 const { INTERNSHIP_STATUSES } = require("../../utils/constants");
 const { calculateMatch } = require("./matchingService");
 const { DEFAULT_MIN_RECOMMENDATION_SCORE, DEFAULT_RECOMMENDATION_LIMIT } = require("../../config/matchWeights");
+const COMPANY_PUBLIC_ATTRIBUTES = require("../../utils/companyPublicAttributes");
 
 const SORTERS = {
   compatibility: (a, b) => b.score - a.score,
@@ -37,7 +38,7 @@ async function getRecommendationsForStudent(studentProfile, query = {}) {
 
   const internships = await Internship.findAll({
     where,
-    include: [{ model: CompanyProfile, as: "company" }],
+    include: [{ model: CompanyProfile, as: "company", attributes: COMPANY_PUBLIC_ATTRIBUTES }],
   });
 
   const scored = internships

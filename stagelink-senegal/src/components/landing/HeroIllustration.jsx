@@ -37,23 +37,13 @@ export default function HeroIllustration() {
         />
         <circle cx="56" cy="46" r="30" fill="none" stroke="#E7ECE6" strokeWidth="8" />
         <path
-          d="M56 16 A 30 30 0 1 1 27.5 60"
+          d="m43 46 9 9 18-20"
           fill="none"
-          stroke="#D98E2B"
-          strokeWidth="8"
+          stroke="#1F9463"
+          strokeWidth="5"
           strokeLinecap="round"
+          strokeLinejoin="round"
         />
-        <text
-          x="56"
-          y="52"
-          textAnchor="middle"
-          fontSize="16"
-          fontWeight="700"
-          fill="#14211B"
-          fontFamily="Space Grotesk, sans-serif"
-        >
-          87%
-        </text>
         <rect x="18" y="86" width="76" height="7" rx="3.5" fill="#E3F1E9" />
       </g>
 

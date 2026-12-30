@@ -4,7 +4,7 @@ const app = require("./app");
 const { signToken } = require("./utils/jwt");
 const {
   sequelize, User, CompanyProfile, CompanyMember, Internship,
-  StudentProfile, StudentSkill, Application, ApplicationNote, ApplicationStatusHistory,
+  StudentProfile, StudentSkill, Application, ApplicationNote, ApplicationStatusHistory, Notification,
 } = require("./models");
 
 const suffix = Date.now();
@@ -42,7 +42,12 @@ async function run() {
     users.push(owner, otherOwner, member, studentUser, secondStudentUser);
 
     const [company, otherCompany] = await Promise.all([
-      CompanyProfile.create({ userId: owner.id, name: "Phase 14 Company", slug: `phase-14-${suffix}` }),
+      CompanyProfile.create({
+        userId: owner.id,
+        name: "Phase 14 Company",
+        slug: `phase-14-${suffix}`,
+        rejectionReason: "Internal moderation note",
+      }),
       CompanyProfile.create({ userId: otherOwner.id, name: "Other Phase 14 Company", slug: `other-phase-14-${suffix}` }),
     ]);
     companies.push(company, otherCompany);
@@ -107,9 +112,24 @@ async function run() {
       other: signToken({ userId: otherOwner.id, role: otherOwner.role }),
       member: signToken({ userId: member.id, role: member.role }),
       student: signToken({ userId: studentUser.id, role: studentUser.role }),
+      secondStudent: signToken({ userId: secondStudentUser.id, role: secondStudentUser.role }),
     };
 
-    let result = await request(baseUrl, `/applications?internshipId=${firstInternship.id}`, { token: tokens.owner });
+    let result = await request(baseUrl, `/companies/${company.id}`);
+    assert.equal(result.status, 200, "le profil public de l'entreprise est consultable");
+    assert.equal(result.body.data.userId, undefined, "l'identifiant interne du compte entreprise reste privé");
+    assert.equal(result.body.data.rejectionReason, undefined, "le motif de modération reste privé");
+
+    result = await request(baseUrl, `/internships/${firstInternship.id}`);
+    assert.equal(result.status, 200, "l'offre publiée est consultable publiquement");
+    assert.equal(result.body.data.company.userId, undefined, "l'offre ne révèle pas l'identifiant interne entreprise");
+    assert.equal(result.body.data.company.rejectionReason, undefined, "l'offre ne révèle pas le motif de modération");
+
+    result = await request(baseUrl, `/students/${firstProfile.id}`);
+    assert.equal(result.status, 200, "le profil étudiant public est consultable");
+    assert.equal(result.body.data.userId, undefined, "le profil public ne révèle pas l'identifiant du compte");
+
+    result = await request(baseUrl, `/applications?internshipId=${firstInternship.id}`, { token: tokens.owner });
     assert.equal(result.status, 200, "l'entreprise peut filtrer par offre");
     assert.deepEqual(result.body.data.map((item) => item.id), [firstApplication.id]);
 
@@ -145,11 +165,19 @@ async function run() {
     result = await request(baseUrl, `/applications/${firstApplication.id}`, { token: tokens.member });
     assert.equal(result.status, 200, "le membre peut consulter la candidature");
     assert.equal(result.body.data.internalNotes.length, 1, "le membre voit les notes internes");
+    assert.equal(result.body.data.viewedAt, null, "la consultation du membre ne modifie pas la candidature");
+    assert.equal(
+      await ApplicationStatusHistory.count({ where: { applicationId: firstApplication.id, status: "VIEWED" } }),
+      0,
+      "la consultation du membre ne crée pas d'événement de lecture"
+    );
 
     result = await request(baseUrl, `/applications/${firstApplication.id}`, { token: tokens.student });
     assert.equal(result.status, 200, "l'étudiant consulte sa candidature");
     assert.equal(result.body.data.status, "PENDING");
     assert.equal(result.body.data.internalNotes, undefined, "les notes internes ne sont pas exposées à l'étudiant");
+    assert.equal(result.body.data.student.userId, undefined, "la réponse de candidature ne révèle pas l'identifiant étudiant");
+    assert.equal(result.body.data.student.dateOfBirth, undefined, "la date de naissance n'est pas exposée dans une candidature");
 
     result = await request(baseUrl, `/applications/${firstApplication.id}`, {
       token: tokens.owner,
@@ -208,12 +236,40 @@ async function run() {
     });
     assert.equal(result.status, 400, "l'étudiant ne peut pas modifier une décision d'acceptation");
 
+    result = await request(baseUrl, `/applications/${secondApplication.id}/interview`, {
+      token: tokens.owner,
+      method: "PATCH",
+      body: { date: "2030-05-10", time: "10:00", mode: "VISIOCONFERENCE" },
+    });
+    assert.equal(result.status, 200, "l'entreprise peut proposer un entretien");
+
+    result = await request(baseUrl, `/applications/${secondApplication.id}/interview/respond`, {
+      token: tokens.secondStudent,
+      method: "PATCH",
+      body: { accepted: true },
+    });
+    assert.equal(result.status, 200, "l'étudiant peut répondre à la proposition d'entretien");
+    result = await request(baseUrl, `/applications/${secondApplication.id}/interview/respond`, {
+      token: tokens.secondStudent,
+      method: "PATCH",
+      body: { accepted: false },
+    });
+    assert.equal(result.status, 400, "une réponse à un entretien déjà traitée ne peut pas être remplacée");
+
     await Application.update({ status: "REJECTED" }, { where: { id: secondApplication.id } });
     result = await request(baseUrl, `/applications/${secondApplication.id}/withdraw`, {
-      token: signToken({ userId: secondStudentUser.id, role: secondStudentUser.role }),
+      token: tokens.secondStudent,
       method: "PATCH",
     });
     assert.equal(result.status, 400, "l'étudiant ne peut pas modifier une décision de refus");
+
+    await Application.update({ status: "WITHDRAWN" }, { where: { id: secondApplication.id } });
+    result = await request(baseUrl, `/applications/${secondApplication.id}`, {
+      token: tokens.owner,
+      method: "PUT",
+      body: { status: "PENDING" },
+    });
+    assert.equal(result.status, 400, "une candidature retirée ne peut pas être réouverte");
 
     console.log("✅ Phase 14 candidatures: tests réussis");
   } finally {
@@ -224,6 +280,7 @@ async function run() {
         await ApplicationStatusHistory.destroy({ where: { applicationId: applicationIds } });
         await Application.destroy({ where: { id: applicationIds } });
       }
+      if (users.length) await Notification.destroy({ where: { userId: users.map((user) => user.id) } });
       if (profiles.length) {
         await StudentSkill.destroy({ where: { studentId: profiles.map((profile) => profile.id) } });
         await StudentProfile.destroy({ where: { id: profiles.map((profile) => profile.id) } });

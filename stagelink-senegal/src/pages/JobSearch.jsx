@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { SlidersHorizontal, X, SearchX, Search } from "lucide-react";
 import JobCard from "../components/JobCard";
@@ -29,6 +29,7 @@ export default function JobSearch() {
   const [jobs, setJobs] = useState([]);
   const [pagination, setPagination] = useState({ total: 0, pages: 0 });
   const [status, setStatus] = useState("loading"); // loading | success | error
+  const requestId = useRef(0);
 
   const filters = {
     q: searchParams.get("q") || "",
@@ -55,35 +56,37 @@ export default function JobSearch() {
   const resetFilters = () =>
     updateFilters({ q: filters.q, region: "", domaine: "", type: "", duree: "", mode: "" });
 
-  const fetchJobs = useMemo(
-    () => () => {
-      setStatus("loading");
-      internshipService
-        .search({
-          search: filters.q || undefined,
-          region: filters.region || undefined,
-          domain: filters.domaine || undefined,
-          type: filters.type ? labelToTypeCode(filters.type) : undefined,
-          duration: filters.duree || undefined,
-          workMode: filters.mode ? labelToWorkModeCode(filters.mode) : undefined,
-          page,
-          limit: PAGE_SIZE,
-          sort: sortBy,
-        })
-        .then((res) => {
-          setJobs((res.data || []).map(normalizeInternship));
-          setPagination(res.pagination || { total: 0, pages: 0 });
-          setStatus("success");
-        })
-        .catch(() => setStatus("error"));
-    },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [filters.q, filters.region, filters.domaine, filters.type, filters.duree, filters.mode, page, sortBy]
-  );
+  const fetchJobs = useCallback(() => {
+    const currentRequestId = ++requestId.current;
+    setStatus("loading");
+    internshipService
+      .search({
+        search: filters.q || undefined,
+        region: filters.region || undefined,
+        domain: filters.domaine || undefined,
+        type: filters.type ? labelToTypeCode(filters.type) : undefined,
+        duration: filters.duree || undefined,
+        workMode: filters.mode ? labelToWorkModeCode(filters.mode) : undefined,
+        page,
+        limit: PAGE_SIZE,
+        sort: sortBy,
+      })
+      .then((res) => {
+        if (requestId.current !== currentRequestId) return;
+        setJobs((res.data || []).map(normalizeInternship));
+        setPagination(res.pagination || { total: 0, pages: 0 });
+        setStatus("success");
+      })
+      .catch(() => {
+        if (requestId.current === currentRequestId) setStatus("error");
+      });
+  }, [filters.q, filters.region, filters.domaine, filters.type, filters.duree, filters.mode, page, sortBy]);
 
   useEffect(() => {
     fetchJobs();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    return () => {
+      requestId.current += 1;
+    };
   }, [fetchJobs]);
 
   const handleToggleFavorite = (jobId) => {

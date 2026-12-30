@@ -8,10 +8,13 @@
     "start": "node src/server.js",
     "dev": "nodemon src/server.js",
     "db:migrate": "node src/utils/syncDatabase.js",
+    "db:seed:interview": "node src/seeders/interviewQuestionSeeder.js",
     "admin:create": "node src/scripts/create-admin.js",
+    "test:phase11": "node src/test-phase11.js",
     "test:cv": "node src/test-cv.js",
     "test:messaging": "node src/test-messaging.js",
     "test:phase14": "node src/test-phase14-applications.js",
+    "test:phase6": "node src/test-phase6-interview-prep.js",
     "test:phase8": "node src/test-phase8-certificates.js",
     "test:phase13": "node src/test-phase13-lot1.js && node src/test-phase13-lot2.js && node src/test-phase13-lot3.js && node src/test-phase13-lot4.js"
   },

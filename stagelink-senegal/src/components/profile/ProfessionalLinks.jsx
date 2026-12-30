@@ -16,8 +16,8 @@ const LINKS_META = [
 function isValidUrl(value) {
   if (!value) return true;
   try {
-    new URL(value);
-    return true;
+    const url = new URL(value);
+    return url.protocol === "https:" || url.protocol === "http:";
   } catch {
     return false;
   }

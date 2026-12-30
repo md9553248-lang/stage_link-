@@ -1,12 +1,9 @@
-const fs = require("fs");
-const path = require("path");
 const {
   StudentProfile, Education, Experience, Project, Certification,
   StudentSkill, StudentLanguage, InternshipPreference, Domain, Specialization,
 } = require("../models");
 const ApiError = require("../utils/ApiError");
 const { ROLES } = require("../utils/constants");
-const { UPLOADS_ROOT } = require("../config/upload");
 
 // Every sub-resource controller needs the same two checks: does the
 // profile exist, and is the requester allowed to touch it? Centralizing
@@ -67,15 +64,4 @@ async function recomputeCompletion(studentId) {
   return score;
 }
 
-function deleteUploadedFile(relativeUrl) {
-  if (!relativeUrl) return;
-  // relativeUrl looks like "/uploads/cvs/<uuid>.pdf" — resolve it back to
-  // an absolute path under the uploads root only, never trusting the
-  // stored value to escape that directory.
-  const fileName = path.basename(relativeUrl);
-  const subfolder = relativeUrl.includes("/cvs/") ? "cvs" : "profiles";
-  const absolutePath = path.join(UPLOADS_ROOT, subfolder, fileName);
-  fs.unlink(absolutePath, () => {}); // best-effort; a missing file is not an error
-}
-
-module.exports = { getOwnedProfile, getFullProfile, recomputeCompletion, deleteUploadedFile, FULL_INCLUDE };
+module.exports = { getOwnedProfile, getFullProfile, recomputeCompletion, FULL_INCLUDE };

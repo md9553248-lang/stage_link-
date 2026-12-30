@@ -9,6 +9,7 @@ const { getFullProfile, FULL_INCLUDE } = require("../services/studentProfileServ
 const { rankCandidatesForInternships } = require("../services/matching/companyMatchingService");
 
 const { getCompanyContext, canRecruit } = require("../utils/companyContext");
+const COMPANY_PUBLIC_ATTRIBUTES = require("../utils/companyPublicAttributes");
 
 const listInternships = asyncHandler(async (req, res) => {
   const { data, pagination } = await internshipService.searchInternships(req.query);
@@ -34,7 +35,7 @@ const listMyInternships = asyncHandler(async (req, res) => {
 
 const getInternship = asyncHandler(async (req, res) => {
   const internship = await Internship.findByPk(req.params.id, {
-    include: [{ model: CompanyProfile, as: "company" }],
+    include: [{ model: CompanyProfile, as: "company", attributes: COMPANY_PUBLIC_ATTRIBUTES }],
   });
   if (!internship) throw ApiError.notFound("Internship not found");
   if (internship.status === INTERNSHIP_STATUSES.DRAFT) {
@@ -115,7 +116,9 @@ function pickInternshipFields(body) {
 const getMatch = asyncHandler(async (req, res) => {
   if (req.user.role !== ROLES.STUDENT) throw ApiError.forbidden("Only students can request a match score");
 
-  const internship = await Internship.findByPk(req.params.id, { include: [{ model: CompanyProfile, as: "company" }] });
+  const internship = await Internship.findByPk(req.params.id, {
+    include: [{ model: CompanyProfile, as: "company", attributes: COMPANY_PUBLIC_ATTRIBUTES }],
+  });
   if (!internship || internship.status === INTERNSHIP_STATUSES.DRAFT) throw ApiError.notFound("Internship not found");
 
   const studentProfile = await StudentProfile.findOne({ where: { userId: req.user.id }, include: FULL_INCLUDE });

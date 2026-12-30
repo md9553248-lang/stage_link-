@@ -4,7 +4,7 @@
     {
       "label": "Install backend dependencies",
       "type": "shell",
-      "command": "cd \"backend\" && npm install",
+      "command": "npm --prefix backend install",
       "inAgents": true,
       "runOptions": {
         "runOn": "worktreeCreated"
@@ -13,7 +13,7 @@
     {
       "label": "Install frontend dependencies",
       "type": "shell",
-      "command": "cd \"stagelink-senegal\" && npm install",
+      "command": "npm --prefix stagelink-senegal install",
       "inAgents": true,
       "runOptions": {
         "runOn": "worktreeCreated"
@@ -22,13 +22,13 @@
     {
       "label": "Start backend API",
       "type": "shell",
-      "command": "cd \"backend\" && npm run dev",
+      "command": "npm --prefix backend run dev",
       "inAgents": true
     },
     {
       "label": "Start frontend app",
       "type": "shell",
-      "command": "cd \"stagelink-senegal\" && npm run dev",
+      "command": "npm --prefix stagelink-senegal run dev",
       "inAgents": true
     }
   ]

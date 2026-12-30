@@ -1,5 +1,6 @@
 import {
   BarChart3,
+  ClipboardList,
   Briefcase,
   Building2,
   CheckCircle2,
@@ -15,6 +16,7 @@ const ITEMS = [
   { to: "/dashboard/admin/etudiants", label: "Étudiants", icon: GraduationCap },
   { to: "/dashboard/admin/entreprises", label: "Entreprises", icon: Building2 },
   { to: "/dashboard/admin/offres", label: "Offres", icon: Briefcase },
+  { to: "/dashboard/admin/questions-entretien", label: "Questions d'entretien", icon: ClipboardList },
   { to: "/dashboard/admin/verifications", label: "Vérifications", icon: CheckCircle2 },
   { to: "/dashboard/admin/statistiques", label: "Statistiques", icon: BarChart3 },
 ];

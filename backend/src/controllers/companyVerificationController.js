@@ -18,6 +18,7 @@ const {
 const { getCompanyContext } = require("../utils/companyContext");
 const { UPLOADS_ROOT } = require("../config/upload");
 const { reviewVerification } = require("../services/adminVerificationService");
+const { deleteUploadedFile } = require("../utils/uploadFiles");
 
 async function resolveUserCompany(req) {
   if (req.company) return req.company;
@@ -60,15 +61,21 @@ const uploadDocument = asyncHandler(async (req, res) => {
 
   const { type = "REGISTRATION_DOCUMENT" } = req.body;
 
-  const doc = await CompanyVerificationDocument.create({
-    companyId: company.id,
-    type,
-    filePath: req.file.filename,
-    fileName: req.file.originalname,
-    fileSize: req.file.size,
-    mimeType: req.file.mimetype,
-    status: VERIFICATION_DOC_STATUSES.PENDING,
-  });
+  let doc;
+  try {
+    doc = await CompanyVerificationDocument.create({
+      companyId: company.id,
+      type,
+      filePath: req.file.filename,
+      fileName: req.file.originalname,
+      fileSize: req.file.size,
+      mimeType: req.file.mimetype,
+      status: VERIFICATION_DOC_STATUSES.PENDING,
+    });
+  } catch (error) {
+    await deleteUploadedFile(req.file.filename, "private_docs");
+    throw error;
+  }
 
   return sendSuccess(res, {
     statusCode: 201,
@@ -86,10 +93,8 @@ const deleteDocument = asyncHandler(async (req, res) => {
 
   if (!doc) throw ApiError.notFound("Document introuvable");
 
-  const filePath = path.join(UPLOADS_ROOT, "private_docs", doc.filePath);
-  fs.unlink(filePath, () => {});
-
   await doc.destroy();
+  await deleteUploadedFile(doc.filePath, "private_docs");
   return sendSuccess(res, { message: "Document supprimé" });
 });
 
@@ -106,7 +111,7 @@ const downloadDocument = asyncHandler(async (req, res) => {
     }
   }
 
-  const absolutePath = path.join(UPLOADS_ROOT, "private_docs", doc.filePath);
+  const absolutePath = path.join(UPLOADS_ROOT, "private_docs", path.basename(doc.filePath));
   if (!fs.existsSync(absolutePath)) {
     throw ApiError.notFound("Fichier physique introuvable sur le serveur");
   }

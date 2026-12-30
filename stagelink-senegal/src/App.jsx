@@ -32,6 +32,8 @@ const StudentProfile = lazy(() => import("./pages/dashboard-student/StudentProfi
 const StudentApplications = lazy(() => import("./pages/dashboard-student/StudentApplications"));
 const StudentFavorites = lazy(() => import("./pages/dashboard-student/StudentFavorites"));
 const StudentSettings = lazy(() => import("./pages/dashboard-student/StudentSettings"));
+const InterviewPrep = lazy(() => import("./pages/dashboard-student/InterviewPrep"));
+const InterviewPracticeSession = lazy(() => import("./pages/dashboard-student/InterviewPracticeSession"));
 const CompanyOverview = lazy(() => import("./pages/dashboard-company/CompanyOverview"));
 const CompanyProfileEdit = lazy(() => import("./pages/dashboard-company/CompanyProfileEdit"));
 const CompanyListings = lazy(() => import("./pages/dashboard-company/CompanyListings"));
@@ -48,6 +50,7 @@ const AdminStudents = lazy(() => import("./pages/dashboard-admin/AdminStudents")
 const AdminCompanies = lazy(() => import("./pages/dashboard-admin/AdminCompanies"));
 const AdminVerifications = lazy(() => import("./pages/dashboard-admin/AdminVerifications"));
 const AdminInternships = lazy(() => import("./pages/dashboard-admin/AdminInternships"));
+const AdminInterviewQuestions = lazy(() => import("./pages/dashboard-admin/AdminInterviewQuestions"));
 const ForgotPassword = lazy(() =>
   import("./pages/auth/AccountPages").then((m) => ({ default: m.ForgotPassword })),
 );
@@ -115,6 +118,8 @@ export default function App() {
             <Route path="candidatures" element={<StudentApplications />} />
             <Route path="favoris" element={<StudentFavorites />} />
             <Route path="messages/:applicationId?" element={<Messages />} />
+            <Route path="preparation-entretiens" element={<InterviewPrep />} />
+            <Route path="preparation-entretiens/session/:sessionId" element={<InterviewPracticeSession />} />
             <Route path="parametres" element={<StudentSettings />} />
           </Route>
         </Route>
@@ -144,6 +149,7 @@ export default function App() {
             <Route path="etudiants" element={<AdminStudents />} />
             <Route path="entreprises" element={<AdminCompanies />} />
             <Route path="offres" element={<AdminInternships />} />
+            <Route path="questions-entretien" element={<AdminInterviewQuestions />} />
             <Route path="verifications" element={<AdminVerifications />} />
             <Route path="statistiques" element={<AdminOverview />} />
           </Route>
