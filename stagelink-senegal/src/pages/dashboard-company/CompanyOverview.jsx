@@ -50,7 +50,7 @@ export default function CompanyOverview() {
 
   const stats = dashboard?.stats || {};
   const pendingReviewCount = (dashboard?.statusBreakdown || [])
-    .filter((item) => ["PENDING", "REVIEWING"].includes(item.status))
+    .filter((item) => ["PENDING", "REVIEWING", "PRESELECTED"].includes(item.status))
     .reduce((total, item) => total + item.count, 0);
 
   return (

@@ -12,6 +12,8 @@ ApplicationStatusHistory.init(
     id: { type: DataTypes.UUID, defaultValue: DataTypes.UUIDV4, primaryKey: true },
     applicationId: { type: DataTypes.UUID, allowNull: false },
     status: { type: DataTypes.STRING, allowNull: false },
+    previousStatus: { type: DataTypes.STRING, allowNull: true },
+    changedByUserId: { type: DataTypes.UUID, allowNull: true },
     note: { type: DataTypes.STRING, allowNull: true },
   },
   {

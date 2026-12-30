@@ -10,6 +10,8 @@ const {
   rejectApplicationValidator,
   proposeInterviewValidator,
   respondToInterviewValidator,
+  listApplicationsValidator,
+  applicationNoteValidator,
 } = require("../utils/validators/applicationValidators");
 const { ROLES } = require("../utils/constants");
 
@@ -19,10 +21,11 @@ router.post("/", createApplicationValidator, validateRequest, applicationControl
 
 // GET / and GET /my are the same listing, scoped to the caller's role —
 // /my is offered as an explicit alias for clarity from the frontend.
-router.get("/", applicationController.listApplications);
-router.get("/my", applicationController.listApplications);
+router.get("/", listApplicationsValidator, validateRequest, applicationController.listApplications);
+router.get("/my", listApplicationsValidator, validateRequest, applicationController.listApplications);
 
 router.get("/:id/cv", uuidParam(), validateRequest, applicationController.downloadApplicationCv);
+router.post("/:id/notes", uuidParam(), applicationNoteValidator, validateRequest, applicationController.addApplicationNote);
 router.get("/:id", uuidParam(), validateRequest, applicationController.getApplication);
 router.put("/:id", uuidParam(), updateApplicationValidator, validateRequest, applicationController.updateApplication);
 

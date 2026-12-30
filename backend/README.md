@@ -211,20 +211,23 @@ Réponse :
 |---|---|---|---|
 | POST | `/applications` | STUDENT | Postuler à une offre (`internshipId` requis ; un étudiant ne peut postuler deux fois à la même offre) |
 | POST | `/companies/:id/stage-requests` | STUDENT | Envoyer une demande de stage spontanée à une entreprise (sans offre) — refuse un doublon si une demande active existe déjà |
-| GET | `/applications` ou `/applications/my` | STUDENT / COMPANY / ADMIN | Liste paginée, filtrée selon le rôle. Paramètres : `page`, `limit` (max 50), `status`, `type` (`JOB_OFFER`\|`SPONTANEOUS_REQUEST`) |
-| GET | `/applications/:id` | propriétaire (étudiant ou entreprise concernée) / ADMIN | Détail complet — inclut l'historique de statut et le score de compatibilité (candidature classique uniquement). La première consultation par l'entreprise marque automatiquement la demande comme "consultée" et notifie l'étudiant |
-| PUT | `/applications/:id` | COMPANY concernée / ADMIN | Changer le statut librement (`PENDING`, `REVIEWING`, `INTERVIEW`, `ACCEPTED`, `REJECTED`, `WITHDRAWN`) — conservé pour compatibilité |
-| PATCH | `/applications/:id/review` | COMPANY concernée / ADMIN | Marquer en cours d'examen |
+| GET | `/applications` ou `/applications/my` | STUDENT / COMPANY / ADMIN | Liste paginée, filtrée selon le rôle. Paramètres : `page`, `limit` (max 50), `status`, `type` (`JOB_OFFER`\|`SPONTANEOUS_REQUEST`), `internshipId`, `search` (nom ou compétence, 100 caractères max) |
+| GET | `/applications/:id` | propriétaire (étudiant ou entreprise concernée) / ADMIN | Détail et historique avec auteur/statuts précédents. Les notes internes sont incluses uniquement pour l'entreprise concernée et l'ADMIN. La première consultation par l'entreprise marque automatiquement la demande comme "consultée" et notifie l'étudiant |
+| POST | `/applications/:id/notes` | OWNER / ADMIN / RECRUITER de l'entreprise concernée ou ADMIN plateforme | Ajouter une note interne (2 000 caractères max), jamais exposée à l'étudiant. Les membres peuvent seulement consulter les notes |
+| PUT | `/applications/:id` | COMPANY concernée / ADMIN | Mise à jour de statut conservée pour compatibilité (`PENDING`, `REVIEWING`, `PRESELECTED`, `INTERVIEW`, `ACCEPTED`, `REJECTED`). Une décision `ACCEPTED` ou `REJECTED` ne peut pas être réouverte |
+| PATCH | `/applications/:id/review` | COMPANY concernée / ADMIN | Marquer comme étudiée |
 | PATCH | `/applications/:id/accept` | COMPANY concernée / ADMIN | Accepter — notifie l'étudiant |
 | PATCH | `/applications/:id/reject` | COMPANY concernée / ADMIN | Refuser, avec motif optionnel (`reason`) — notifie l'étudiant |
 | PATCH | `/applications/:id/view` | COMPANY concernée / ADMIN | Marquer explicitement comme consultée (idempotent — la première ouverture via `GET /:id` le fait déjà automatiquement) |
 | PATCH | `/applications/:id/interview` | COMPANY concernée / ADMIN | Proposer un entretien (`date`, `time`, `mode`, `location`, `message`) — passe le statut à `INTERVIEW`, notifie l'étudiant |
 | PATCH | `/applications/:id/interview/respond` | STUDENT propriétaire | Répondre à une proposition d'entretien (`accepted: true/false`) — notifie l'entreprise |
-| PATCH | `/applications/:id/withdraw` | STUDENT propriétaire | Retirer sa candidature (impossible si déjà `ACCEPTED`) |
+| PATCH | `/applications/:id/withdraw` | STUDENT propriétaire | Retirer sa candidature (impossible après acceptation ou refus) |
 
 Chaque changement de statut (y compris la consultation) est enregistré dans
 un historique dédié (`ApplicationStatusHistory`), renvoyé dans
-`statusHistory` par `GET /applications/:id`.
+`statusHistory` par `GET /applications/:id`, avec l'auteur et la transition
+précédente/nouvelle pour les événements de statut. Le statut `PRESELECTED`
+est affiché à l'étudiant comme « En cours d'examen ».
 
 **Note d'architecture** : `POST /companies/:id/stage-requests` crée une
 `Application` avec `type=SPONTANEOUS_REQUEST` et `internshipId=null` —
@@ -407,6 +410,11 @@ prévoir un script de migration dédié pour ne pas perdre de données).
 ---
 
 ## 10. Tests manuels effectués
+
+Le test API ciblé de la phase 14 se lance après `npm run db:migrate` avec
+`npm run test:phase14`. Il vérifie la recherche et le filtre par offre,
+l'isolation entre entreprises, les droits MEMBER, la confidentialité des
+notes et l'irréversibilité des décisions finales.
 
 L'ensemble du parcours suivant a été testé de bout en bout avant livraison
 (base de test locale, résultats tous conformes) :

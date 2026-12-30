@@ -11,6 +11,7 @@
     "admin:create": "node src/scripts/create-admin.js",
     "test:cv": "node src/test-cv.js",
     "test:messaging": "node src/test-messaging.js",
+    "test:phase14": "node src/test-phase14-applications.js",
     "test:phase13": "node src/test-phase13-lot1.js && node src/test-phase13-lot2.js && node src/test-phase13-lot3.js && node src/test-phase13-lot4.js"
   },
   "keywords": [

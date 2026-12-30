@@ -1,4 +1,4 @@
-const { body } = require("express-validator");
+const { body, query } = require("express-validator");
 const { INTERNSHIP_TYPES, WORK_MODES } = require("../constants");
 
 const createApplicationValidator = [
@@ -22,6 +22,15 @@ const updateApplicationValidator = [
   body("rejectionReason").optional({ nullable: true }).isString(),
 ];
 
+const listApplicationsValidator = [
+  query("search").optional({ checkFalsy: true }).isString().isLength({ max: 100 }),
+  query("internshipId").optional({ checkFalsy: true }).isUUID(),
+];
+
+const applicationNoteValidator = [
+  body("content").isString().trim().isLength({ min: 1, max: 2000 }),
+];
+
 const rejectApplicationValidator = [
   body("reason").optional({ nullable: true }).isString(),
 ];
@@ -41,6 +50,8 @@ const respondToInterviewValidator = [
 module.exports = {
   createApplicationValidator,
   createSpontaneousRequestValidator,
+  listApplicationsValidator,
+  applicationNoteValidator,
   updateApplicationValidator,
   rejectApplicationValidator,
   proposeInterviewValidator,

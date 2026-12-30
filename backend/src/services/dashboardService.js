@@ -118,7 +118,12 @@ async function getCandidateDashboard(userId, periodValue) {
   const [total, pending, reviewing, interviews, accepted, rejected, spontaneous, statusBreakdown, applicationTrend, recentActivity, profileCompletion] = await Promise.all([
     Application.count({ where: base }),
     Application.count({ where: { ...base, status: APPLICATION_STATUSES.PENDING } }),
-    Application.count({ where: { ...base, status: APPLICATION_STATUSES.REVIEWING } }),
+    Application.count({
+      where: {
+        ...base,
+        status: [APPLICATION_STATUSES.REVIEWING, APPLICATION_STATUSES.PRESELECTED],
+      },
+    }),
     Application.count({ where: { ...base, status: APPLICATION_STATUSES.INTERVIEW } }),
     Application.count({ where: { ...base, status: APPLICATION_STATUSES.ACCEPTED } }),
     Application.count({ where: { ...base, status: APPLICATION_STATUSES.REJECTED } }),

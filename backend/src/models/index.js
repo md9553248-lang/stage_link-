@@ -14,6 +14,7 @@ const StudentSkill = require("./StudentSkill");
 const StudentLanguage = require("./StudentLanguage");
 const InternshipPreference = require("./InternshipPreference");
 const ApplicationStatusHistory = require("./ApplicationStatusHistory");
+const ApplicationNote = require("./ApplicationNote");
 // Phase 10 — multi-domain catalogue models
 const Domain = require("./Domain");
 const Specialization = require("./Specialization");
@@ -61,6 +62,10 @@ Application.belongsTo(CompanyProfile, { foreignKey: "companyId", as: "company" }
 // Application → ApplicationStatusHistory (1:N) — append-only timeline.
 Application.hasMany(ApplicationStatusHistory, { foreignKey: "applicationId", as: "statusHistory", onDelete: "CASCADE" });
 ApplicationStatusHistory.belongsTo(Application, { foreignKey: "applicationId", as: "application" });
+ApplicationStatusHistory.belongsTo(User, { foreignKey: "changedByUserId", as: "changedBy" });
+Application.hasMany(ApplicationNote, { foreignKey: "applicationId", as: "internalNotes", onDelete: "CASCADE" });
+ApplicationNote.belongsTo(Application, { foreignKey: "applicationId", as: "application" });
+ApplicationNote.belongsTo(User, { foreignKey: "authorUserId", as: "author", onDelete: "SET NULL" });
 
 // StudentProfile → Favorites (1:N)
 StudentProfile.hasMany(Favorite, { foreignKey: "studentId", as: "favorites", onDelete: "CASCADE" });
@@ -160,6 +165,7 @@ module.exports = {
   StudentLanguage,
   InternshipPreference,
   ApplicationStatusHistory,
+  ApplicationNote,
   // Phase 10
   Domain,
   Specialization,

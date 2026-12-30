@@ -1,8 +1,10 @@
 const asyncHandler = require("../utils/asyncHandler");
 const sendSuccess = require("../utils/sendSuccess");
 const ApiError = require("../utils/ApiError");
+const { Op } = require("sequelize");
 const {
-  Application, Internship, StudentProfile, CompanyProfile, ApplicationStatusHistory,
+  Application, ApplicationNote, Internship, StudentProfile, StudentSkill, CompanyProfile,
+  ApplicationStatusHistory, User,
 } = require("../models");
 const { ROLES, APPLICATION_STATUSES, APPLICATION_TYPES, NOTIFICATION_TYPES, INTERVIEW_RESPONSES, INTERNSHIP_STATUSES } = require("../utils/constants");
 const { calculateMatch } = require("../services/matching/matchingService");
@@ -16,7 +18,12 @@ const { sendCv } = require("../utils/cvAccess");
 const STUDENT_INCLUDE = { model: StudentProfile, as: "student", include: FULL_INCLUDE };
 const INTERNSHIP_INCLUDE = { model: Internship, as: "internship", include: [{ model: CompanyProfile, as: "company" }] };
 const COMPANY_INCLUDE = { model: CompanyProfile, as: "company" };
-const HISTORY_INCLUDE = { model: ApplicationStatusHistory, as: "statusHistory", order: [["createdAt", "ASC"]] };
+const HISTORY_INCLUDE = {
+  model: ApplicationStatusHistory,
+  as: "statusHistory",
+  separate: true,
+  order: [["createdAt", "ASC"]],
+};
 
 // Attaches a `matchScore` (0-100) to each application by running the real
 // matching engine — never a client-side estimate. Spontaneous requests
@@ -77,7 +84,7 @@ const createApplication = asyncHandler(async (req, res) => {
       message,
       status: APPLICATION_STATUSES.PENDING,
     });
-    await recordEvent(application, "CREATED", "Candidature envoyée");
+    await recordEvent(application, "CREATED", "Candidature envoyée", req.user.id);
 
     const company = await CompanyProfile.findByPk(internship.companyId);
     if (company) {
@@ -112,7 +119,12 @@ const createSpontaneousRequest = asyncHandler(async (req, res) => {
       studentId: studentProfile.id,
       companyId: company.id,
       type: APPLICATION_TYPES.SPONTANEOUS_REQUEST,
-      status: [APPLICATION_STATUSES.PENDING, APPLICATION_STATUSES.REVIEWING, APPLICATION_STATUSES.INTERVIEW],
+      status: [
+        APPLICATION_STATUSES.PENDING,
+        APPLICATION_STATUSES.REVIEWING,
+        APPLICATION_STATUSES.PRESELECTED,
+        APPLICATION_STATUSES.INTERVIEW,
+      ],
     },
   });
   if (activeExisting) throw ApiError.conflict("You already have an active request with this company");
@@ -132,7 +144,7 @@ const createSpontaneousRequest = asyncHandler(async (req, res) => {
     cvUrl, coverLetter, message,
     status: APPLICATION_STATUSES.PENDING,
   });
-  await recordEvent(application, "CREATED", "Demande spontanée envoyée");
+  await recordEvent(application, "CREATED", "Demande spontanée envoyée", req.user.id);
 
   await Notification.create({
     userId: company.userId,
@@ -153,6 +165,23 @@ const listApplications = asyncHandler(async (req, res) => {
   const where = {};
   if (req.query.status) where.status = req.query.status;
   if (req.query.type) where.type = req.query.type;
+  if (req.query.search) {
+    const terms = req.query.search.trim().split(/\s+/).filter(Boolean);
+    const matchingStudents = await StudentProfile.findAll({
+      attributes: ["id"],
+      where: {
+        [Op.and]: terms.map((term) => ({
+          [Op.or]: [
+            { firstName: { [Op.like]: `%${term}%` } },
+            { lastName: { [Op.like]: `%${term}%` } },
+            { "$skills.name$": { [Op.like]: `%${term}%` } },
+          ],
+        })),
+      },
+      include: [{ model: StudentSkill, as: "skills", attributes: [], required: false }],
+    });
+    where.studentId = { [Op.in]: matchingStudents.map((student) => student.id) };
+  }
 
   if (req.user.role === ROLES.STUDENT) {
     const studentProfile = await StudentProfile.findOne({ where: { userId: req.user.id } });
@@ -163,12 +192,15 @@ const listApplications = asyncHandler(async (req, res) => {
     if (!companyProfile) return sendSuccess(res, { message: "Applications", data: [], pagination: emptyPagination(page, limit) });
     where.companyId = companyProfile.id;
     if (req.query.internshipId) where.internshipId = req.query.internshipId;
+  } else if (req.query.internshipId) {
+    where.internshipId = req.query.internshipId;
   }
   // ADMIN: no extra filter — sees everything.
 
   const { rows, count } = await Application.findAndCountAll({
     where,
     include: [INTERNSHIP_INCLUDE, STUDENT_INCLUDE, COMPANY_INCLUDE],
+    distinct: true,
     order: [["createdAt", "DESC"]],
     limit,
     offset,
@@ -187,8 +219,25 @@ function emptyPagination(page, limit) {
 
 // ── Detail (marks as viewed for the company, on first open) ────────
 const getApplication = asyncHandler(async (req, res) => {
+  const include = [INTERNSHIP_INCLUDE, STUDENT_INCLUDE, COMPANY_INCLUDE, {
+    ...HISTORY_INCLUDE,
+    include: [{
+      model: User,
+      as: "changedBy",
+      attributes: req.user.role === ROLES.COMPANY || req.user.role === ROLES.ADMIN ? ["id", "email", "role"] : ["role"],
+    }],
+  }];
+  if (req.user.role === ROLES.COMPANY || req.user.role === ROLES.ADMIN) {
+    include.push({
+      model: ApplicationNote,
+      as: "internalNotes",
+      separate: true,
+      order: [["createdAt", "ASC"]],
+      include: [{ model: User, as: "author", attributes: ["id", "email"] }],
+    });
+  }
   const application = await Application.findByPk(req.params.id, {
-    include: [INTERNSHIP_INCLUDE, STUDENT_INCLUDE, COMPANY_INCLUDE, HISTORY_INCLUDE],
+    include,
   });
   if (!application) throw ApiError.notFound("Application not found");
 
@@ -197,12 +246,31 @@ const getApplication = asyncHandler(async (req, res) => {
   if (req.user.role === ROLES.COMPANY && !application.viewedAt) {
     application.viewedAt = new Date();
     await application.save();
-    await recordEvent(application, "VIEWED", "Demande consultée par l'entreprise");
+    await recordEvent(application, "VIEWED", "Demande consultée par l'entreprise", req.user.id);
     await notifyStudentOfEvent(application, "VIEWED", application.company?.name);
-    await application.reload({ include: [INTERNSHIP_INCLUDE, STUDENT_INCLUDE, COMPANY_INCLUDE, HISTORY_INCLUDE] });
+    await application.reload({ include });
   }
 
   return sendSuccess(res, { message: "Application", data: withMatchScore(application) });
+});
+
+const addApplicationNote = asyncHandler(async (req, res) => {
+  if (req.user.role !== ROLES.COMPANY && req.user.role !== ROLES.ADMIN) {
+    throw ApiError.forbidden("Internal notes are only available to the recruiting company");
+  }
+
+  const application = await Application.findByPk(req.params.id);
+  if (!application) throw ApiError.notFound("Application not found");
+  await assertApplicationAccess(req, application);
+
+  const note = await ApplicationNote.create({
+    applicationId: application.id,
+    authorUserId: req.user.id,
+    content: req.body.content.trim(),
+  });
+  await note.reload({ include: [{ model: User, as: "author", attributes: ["id", "email"] }] });
+
+  return sendSuccess(res, { statusCode: 201, message: "Internal note added", data: note });
 });
 
 // ── Generic status update (kept for backward compatibility with the
@@ -220,14 +288,20 @@ const updateApplication = asyncHandler(async (req, res) => {
   if (status && !Object.values(APPLICATION_STATUSES).includes(status)) {
     throw ApiError.badRequest("Invalid status value");
   }
+  if (status === APPLICATION_STATUSES.WITHDRAWN) {
+    throw ApiError.badRequest("Only students can withdraw an application");
+  }
 
   const previousStatus = application.status;
+  if (["ACCEPTED", "REJECTED"].includes(previousStatus) && status && status !== previousStatus) {
+    throw ApiError.badRequest("An accepted or rejected application cannot be reopened");
+  }
   if (status) application.status = status;
   if (rejectionReason !== undefined) application.rejectionReason = rejectionReason;
   await application.save();
 
   if (status && status !== previousStatus) {
-    await recordEvent(application, status, rejectionReason || null);
+    await recordEvent(application, status, rejectionReason || null, req.user.id, previousStatus);
     await notifyStudentOfEvent(application, status, application.company?.name);
   }
 
@@ -255,12 +329,15 @@ async function transitionStatus(req, res, newStatus, reason = null) {
   }
 
   const previousStatus = application.status;
+  if (["ACCEPTED", "REJECTED"].includes(previousStatus) && newStatus !== previousStatus) {
+    throw ApiError.badRequest("An accepted or rejected application cannot be reopened");
+  }
   application.status = newStatus;
   if (reason) application.rejectionReason = reason;
   await application.save();
 
   if (newStatus !== previousStatus) {
-    await recordEvent(application, newStatus, reason);
+    await recordEvent(application, newStatus, reason, req.user.id, previousStatus);
     await notifyStudentOfEvent(application, newStatus, application.company?.name);
   }
 
@@ -279,13 +356,17 @@ const withdrawApplication = asyncHandler(async (req, res) => {
   if (application.status === APPLICATION_STATUSES.ACCEPTED) {
     throw ApiError.badRequest("An accepted application cannot be withdrawn");
   }
+  if (application.status === APPLICATION_STATUSES.REJECTED) {
+    throw ApiError.badRequest("A rejected application cannot be withdrawn");
+  }
   if (application.status === APPLICATION_STATUSES.WITHDRAWN) {
     throw ApiError.badRequest("This application was already withdrawn");
   }
 
+  const previousStatus = application.status;
   application.status = APPLICATION_STATUSES.WITHDRAWN;
   await application.save();
-  await recordEvent(application, APPLICATION_STATUSES.WITHDRAWN, "Retirée par l'étudiant");
+  await recordEvent(application, APPLICATION_STATUSES.WITHDRAWN, "Retirée par l'étudiant", req.user.id, previousStatus);
 
   return sendSuccess(res, { message: "Application withdrawn", data: application });
 });
@@ -305,7 +386,7 @@ const markViewed = asyncHandler(async (req, res) => {
   if (!application.viewedAt) {
     application.viewedAt = new Date();
     await application.save();
-    await recordEvent(application, "VIEWED", "Demande consultée par l'entreprise");
+    await recordEvent(application, "VIEWED", "Demande consultée par l'entreprise", req.user.id);
     await notifyStudentOfEvent(application, "VIEWED", application.company?.name);
   }
 
@@ -326,6 +407,7 @@ const proposeInterview = asyncHandler(async (req, res) => {
     throw ApiError.badRequest("Cannot propose an interview for an application that is already closed");
   }
 
+  const previousStatus = application.status;
   const { date, time, mode, location, message } = req.body;
   application.status = APPLICATION_STATUSES.INTERVIEW;
   application.interviewDate = date || null;
@@ -337,7 +419,7 @@ const proposeInterview = asyncHandler(async (req, res) => {
   await application.save();
 
   const note = [date, time].filter(Boolean).join(" à ") || null;
-  await recordEvent(application, APPLICATION_STATUSES.INTERVIEW, note);
+  await recordEvent(application, APPLICATION_STATUSES.INTERVIEW, note, req.user.id, previousStatus);
   await notifyStudentOfEvent(application, APPLICATION_STATUSES.INTERVIEW, application.company?.name, note);
 
   return sendSuccess(res, { message: "Interview proposed", data: application });
@@ -361,7 +443,13 @@ const respondToInterview = asyncHandler(async (req, res) => {
   await application.save();
 
   const eventStatus = accepted ? "INTERVIEW_ACCEPTED" : "INTERVIEW_DECLINED";
-  await recordEvent(application, eventStatus, accepted ? "Entretien accepté par l'étudiant" : "Entretien refusé par l'étudiant");
+  await recordEvent(
+    application,
+    eventStatus,
+    accepted ? "Entretien accepté par l'étudiant" : "Entretien refusé par l'étudiant",
+    req.user.id,
+    application.status
+  );
 
   const company = await CompanyProfile.findByPk(application.companyId);
   if (company) {
@@ -379,14 +467,14 @@ const respondToInterview = asyncHandler(async (req, res) => {
 });
 
 async function assertApplicationAccess(req, application) {
-  if (req.user.role === ROLES.ADMIN) return;
+  if (req.user.role === ROLES.ADMIN) return { role: ROLES.ADMIN };
 
   if (req.user.role === ROLES.STUDENT) {
     const studentProfile = await StudentProfile.findOne({ where: { userId: req.user.id } });
     if (!studentProfile || studentProfile.id !== application.studentId) {
       throw ApiError.forbidden("You can only access your own applications");
     }
-    return;
+    return null;
   }
 
   if (req.user.role === ROLES.COMPANY) {
@@ -398,6 +486,7 @@ async function assertApplicationAccess(req, application) {
     if (req.method !== "GET" && !canRecruit(context)) {
       throw ApiError.forbidden("Votre rôle permet uniquement la consultation");
     }
+    return context;
   }
 }
 
@@ -414,7 +503,7 @@ const downloadApplicationCv = asyncHandler(async (req, res) => {
 });
 
 module.exports = {
-  downloadApplicationCv,
+  downloadApplicationCv, addApplicationNote,
   createApplication, createSpontaneousRequest, listApplications, getApplication, updateApplication,
   markReviewing, acceptApplication, rejectApplication, withdrawApplication,
   markViewed, proposeInterview, respondToInterview,

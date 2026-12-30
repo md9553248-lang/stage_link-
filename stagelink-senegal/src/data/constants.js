@@ -58,6 +58,7 @@ export const SORT_OPTIONS = [
 export const APPLICATION_STATUSES = {
   PENDING: { label: "Envoyée", tone: "accent", dot: "#D98E2B" },
   REVIEWING: { label: "En cours d'examen", tone: "accent", dot: "#D98E2B" },
+  PRESELECTED: { label: "En cours d'examen", tone: "accent", dot: "#1F9463" },
   INTERVIEW: { label: "Entretien", tone: "accent", dot: "#1F9463" },
   ACCEPTED: { label: "Acceptée", tone: "success", dot: "#146B47" },
   REJECTED: { label: "Refusée", tone: "danger", dot: "#C1462F" },

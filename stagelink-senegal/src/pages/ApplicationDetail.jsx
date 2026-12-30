@@ -3,7 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import {
   ChevronLeft, MapPin, Clock, Mail, User, Download, Check, X, Undo2,
   Eye, CalendarClock, CalendarCheck, CalendarX, Video, Phone, Building2,
-  MessageSquare } from "lucide-react";
+  MessageSquare, ExternalLink } from "lucide-react";
 import Badge from "../components/Badge";
 import StatusBadge from "../components/StatusBadge";
 import Button from "../components/Button";
@@ -23,8 +23,20 @@ import { useAuth } from "../context/AuthContext";
 import { useToast } from "../hooks/useToast";
 import { formatApiError } from "../utils/formatApiError";
 import * as applicationService from "../services/applicationService";
+import * as companyService from "../services/companyService";
 
 const INTERVIEW_MODE_ICON = { PRESENTIEL: Building2, VISIOCONFERENCE: Video, TELEPHONE: Phone };
+const WRITABLE_COMPANY_ROLES = ["OWNER", "ADMIN", "RECRUITER"];
+
+function isPublishedPortfolio(value) {
+  if (!value) return false;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" || url.protocol === "http:";
+  } catch {
+    return false;
+  }
+}
 
 export default function ApplicationDetail() {
   const { id } = useParams();
@@ -32,25 +44,31 @@ export default function ApplicationDetail() {
   const { toast, showToast, clearToast } = useToast();
 
   const [application, setApplication] = useState(null);
+  const [companyRole, setCompanyRole] = useState(null);
   const [status, setStatus] = useState("loading");
   const [confirmAction, setConfirmAction] = useState(null); // "accept" | "reject" | "withdraw"
   const [rejectReason, setRejectReason] = useState("");
   const [interviewOpen, setInterviewOpen] = useState(false);
   const [interviewForm, setInterviewForm] = useState({ date: "", time: "", mode: "VISIOCONFERENCE", location: "", message: "" });
   const [acting, setActing] = useState(false);
+  const [noteContent, setNoteContent] = useState("");
+  const [savingNote, setSavingNote] = useState(false);
 
   const fetchApplication = () => {
     setStatus("loading");
-    applicationService
-      .getById(id)
-      .then((data) => {
+    Promise.all([
+      applicationService.getById(id),
+      user?.role === "COMPANY" ? companyService.getMyProfile() : Promise.resolve(null),
+    ])
+      .then(([data, companyProfile]) => {
         setApplication(data);
+        setCompanyRole(companyProfile?.companyRole || null);
         setStatus("success");
       })
       .catch((err) => setStatus(err.status === 404 ? "notfound" : "error"));
   };
 
-  useEffect(fetchApplication, [id]);
+  useEffect(fetchApplication, [id, user?.role]);
 
   const isCompanyView = user?.role === "COMPANY";
   const isStudentView = user?.role === "STUDENT";
@@ -80,6 +98,22 @@ export default function ApplicationDetail() {
       fetchApplication();
     } catch (err) {
       showToast(formatApiError(err, "Impossible de marquer comme consultée."), "error");
+    }
+  };
+
+  const handleAddNote = async (event) => {
+    event.preventDefault();
+    if (!noteContent.trim()) return;
+    setSavingNote(true);
+    try {
+      await applicationService.addInternalNote(id, noteContent);
+      setNoteContent("");
+      showToast("Note interne ajoutée.");
+      fetchApplication();
+    } catch (err) {
+      showToast(formatApiError(err, "Impossible d'ajouter cette note."), "error");
+    } finally {
+      setSavingNote(false);
     }
   };
 
@@ -139,7 +173,9 @@ export default function ApplicationDetail() {
     : application.internship?.title || "Offre supprimée";
   const backTo = isCompanyView ? "/dashboard/entreprise/candidatures" : "/dashboard/etudiant/candidatures";
   const isClosed = ["ACCEPTED", "REJECTED", "WITHDRAWN"].includes(application.status);
-  const canManage = isCompanyView && application.status !== "WITHDRAWN";
+  const canManage = isCompanyView
+    && WRITABLE_COMPANY_ROLES.includes(companyRole)
+    && application.status !== "WITHDRAWN";
   const canWithdraw = isStudentView && !isClosed;
   const hasInterview = !!application.interviewDate || !!application.interviewResponse;
   const InterviewIcon = INTERVIEW_MODE_ICON[application.interviewMode] || CalendarClock;
@@ -267,8 +303,42 @@ export default function ApplicationDetail() {
 
           <div className="rounded-card border border-mist-200 bg-white p-6 shadow-soft sm:p-8">
             <h2 className="mb-4 font-display text-base font-semibold text-ink-900">Historique</h2>
-            <ApplicationTimeline history={application.statusHistory} />
+            <ApplicationTimeline history={application.statusHistory} showActor={isCompanyView || isStudentView} />
           </div>
+
+          {isCompanyView && (
+            <section className="rounded-card border border-mist-200 bg-white p-6 shadow-soft sm:p-8">
+              <h2 className="mb-4 font-display text-base font-semibold text-ink-900">Notes internes</h2>
+              <div className="flex flex-col gap-3">
+                {(application.internalNotes || []).map((note) => (
+                  <article key={note.id} className="rounded-xl bg-mist/60 p-3">
+                    <p className="whitespace-pre-wrap text-sm text-ink-800">{note.content}</p>
+                    <p className="mt-2 text-xs text-ink-400">
+                      {note.author?.email || "Équipe entreprise"} · {new Date(note.createdAt).toLocaleString("fr-FR", { dateStyle: "medium", timeStyle: "short" })}
+                    </p>
+                  </article>
+                ))}
+                {(application.internalNotes || []).length === 0 && (
+                  <p className="text-sm text-ink-500">Aucune note interne pour le moment.</p>
+                )}
+              </div>
+              {canManage && (
+                <form onSubmit={handleAddNote} className="mt-4 flex flex-col gap-3">
+                  <label htmlFor="internal-application-note" className="text-sm font-medium text-ink-800">Ajouter une note pour l’équipe</label>
+                  <textarea
+                    id="internal-application-note"
+                    value={noteContent}
+                    onChange={(event) => setNoteContent(event.target.value)}
+                    maxLength={2000}
+                    rows={3}
+                    className="w-full rounded-xl border border-mist-200 bg-white px-3 py-2 text-sm text-ink-900 outline-none focus:border-primary-500"
+                  />
+                  <Button type="submit" loading={savingNote} disabled={!noteContent.trim()}>Ajouter la note</Button>
+                </form>
+              )}
+              {!canManage && <p className="mt-3 text-xs text-ink-400">Consultation uniquement</p>}
+            </section>
+          )}
         </div>
 
         <aside className="flex flex-col gap-4">
@@ -287,7 +357,7 @@ export default function ApplicationDetail() {
                 <Button as="a" href={`/etudiants/${application.studentId}`} target="_blank" rel="noreferrer" variant="secondary" size="sm" icon={User}>
                   Voir le profil
                 </Button>
-                {application.cvUrl && (
+                {(application.cvUrl || application.student.cvUrl) && application.status !== "WITHDRAWN" && (
                   <Button
                     variant="secondary"
                     size="sm"
@@ -299,6 +369,19 @@ export default function ApplicationDetail() {
                     }
                   >
                     Voir le CV
+                  </Button>
+                )}
+                {isPublishedPortfolio(application.student.portfolioUrl) && (
+                  <Button
+                    as="a"
+                    href={application.student.portfolioUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    variant="secondary"
+                    size="sm"
+                    icon={ExternalLink}
+                  >
+                    Voir le portfolio
                   </Button>
                 )}
               </div>
@@ -317,10 +400,10 @@ export default function ApplicationDetail() {
                     Proposer un entretien
                   </Button>
                 )}
-                {application.status !== "ACCEPTED" && (
+                {!isClosed && (
                   <Button icon={Check} onClick={() => setConfirmAction("accept")}>Accepter</Button>
                 )}
-                {application.status !== "REJECTED" && (
+                {!isClosed && (
                   <Button variant="danger" icon={X} onClick={() => setConfirmAction("reject")}>Refuser</Button>
                 )}
               </div>

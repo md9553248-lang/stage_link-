@@ -2,7 +2,7 @@ import Badge from "./Badge";
 import { APPLICATION_STATUSES } from "../data/constants";
 
 export default function StatusBadge({ status }) {
-  const conf = APPLICATION_STATUSES[status] || APPLICATION_STATUSES.pending;
+  const conf = APPLICATION_STATUSES[status] || APPLICATION_STATUSES.PENDING;
   const tone = { neutral: "neutral", accent: "accent", success: "success", danger: "danger" }[conf.tone];
   return (
     <Badge tone={tone}>

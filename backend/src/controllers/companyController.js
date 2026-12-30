@@ -90,7 +90,10 @@ const getMyCompanyProfile = asyncHandler(async (req, res) => {
     ],
   });
 
-  return sendSuccess(res, { message: "Mon profil entreprise", data: full });
+  return sendSuccess(res, {
+    message: "Mon profil entreprise",
+    data: { ...full.toJSON(), companyRole: req.companyRole || null },
+  });
 });
 
 // PATCH /company/profile — update profile

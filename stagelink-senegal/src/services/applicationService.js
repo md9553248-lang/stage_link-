@@ -35,6 +35,10 @@ export function markReviewing(id) {
   return api.patch(`/applications/${id}/review`).then((res) => res.data.data);
 }
 
+export function addInternalNote(id, content) {
+  return api.post(`/applications/${id}/notes`, { content }).then((res) => res.data.data);
+}
+
 export function markViewed(id) {
   return api.patch(`/applications/${id}/view`).then((res) => res.data.data);
 }
